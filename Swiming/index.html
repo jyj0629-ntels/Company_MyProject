@@ -12,6 +12,8 @@
             --blue: #93c5fd;
             --sat: #60a5fa;
             --sun: #f87171;
+            --live: #34d399;
+            --line: rgba(255,255,255,.08);
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -35,92 +37,117 @@
             border-bottom: 1px solid rgba(255,255,255,.12);
             margin: -20px -20px 16px;
         }
-
-        nav .logo {
-            display: flex; align-items: center; gap: 9px;
-            font-weight: 800; font-size: 1.15rem; color: #fff;
-        }
-
-        nav .logo .dot {
-            width: 28px; height: 28px; border-radius: 8px;
-            display: grid; place-items: center;
-            background: linear-gradient(135deg, #6366f1, #a855f7);
-        }
-
-        nav .links {
-            margin-left: auto; display: flex; gap: 16px;
-            align-items: center; flex-wrap: wrap;
-        }
-
+        nav .logo { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 1.15rem; color: #fff; }
+        nav .logo .dot { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, #6366f1, #a855f7); }
+        nav .links { margin-left: auto; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
         nav a { color: #c7d2fe; text-decoration: none; font-size: .9rem; transition: .2s; }
         nav a:hover { color: #fff; }
 
         h1 { text-align: center; color: #fff; margin-bottom: 6px; font-weight: 800; }
-        .subtitle { text-align: center; color: #a5b4fc; margin: 0 0 24px; font-size: 0.9em; }
+        .subtitle { text-align: center; color: #a5b4fc; margin: 0 0 22px; font-size: 0.9em; }
 
         .container { max-width: 1000px; margin: 0 auto; }
 
+        /* ── 요일 탭 ── */
+        .days {
+            display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+            margin-bottom: 14px;
+        }
+        .day {
+            position: relative;
+            padding: 10px 0; border-radius: 12px; cursor: pointer;
+            font: inherit; font-weight: 700; font-size: 1.05em;
+            color: #c7d2fe; background: rgba(255,255,255,.06);
+            border: 1px solid rgba(255,255,255,.12);
+            transition: .2s;
+        }
+        .day:hover { background: rgba(255,255,255,.12); }
+        .day.sat { color: var(--sat); }
+        .day.sun { color: var(--sun); }
+        .day.active { color: #fff; background: linear-gradient(135deg, var(--indigo), var(--purple)); border-color: transparent; box-shadow: 0 6px 16px rgba(99,102,241,.35); }
+        .day .today {
+            position: absolute; top: -7px; left: 50%; transform: translateX(-50%);
+            font-size: .62em; font-weight: 700; padding: 1px 6px; border-radius: 6px;
+            background: var(--live); color: #052e1f;
+        }
+
+        .summary { text-align: center; color: #a5b4fc; font-size: .9em; margin-bottom: 14px; min-height: 1.3em; }
+        .summary b { color: var(--live); }
+
+        /* ── 타임라인 카드 ── */
         .card {
             background: rgba(255,255,255,.08);
             border-radius: 18px; overflow: hidden;
             box-shadow: 0 10px 25px rgba(0,0,0,0.3);
             border: 1px solid rgba(255,255,255,.14);
             backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            padding: 8px 20px 16px;
         }
 
-        table { width: 100%; border-collapse: collapse; }
-
-        thead th {
-            background: linear-gradient(135deg, rgba(99,102,241,.55), rgba(168,85,247,.45));
-            color: #fff; font-weight: 700; font-size: 1.15em;
-            padding: 14px 16px; text-align: center;
-            border-bottom: 1px solid rgba(255,255,255,.12);
-            white-space: nowrap;
+        .axis { position: relative; height: 26px; margin-top: 8px; }
+        .axis span {
+            position: absolute; top: 4px; transform: translateX(-50%);
+            font-size: .75em; color: #a5b4fc; font-variant-numeric: tabular-nums;
         }
 
-        tbody td {
-            padding: 14px 16px;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            font-size: 1.1em; color: #e2e8f0; vertical-align: top;
+        .region-title {
+            margin: 18px 0 4px; padding-bottom: 6px;
+            font-weight: 800; color: #c4b5fd; font-size: .95em;
+            border-bottom: 1px solid rgba(196,181,253,.25);
+        }
+        .region-title small { font-weight: 600; color: #8b8fc7; margin-left: 6px; }
+
+        .pool { padding: 12px 0; border-bottom: 1px solid var(--line); }
+        .pool:last-child { border-bottom: none; }
+        .pool.closed { opacity: .45; }
+
+        .pool-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+        .pool-name { font-weight: 700; color: #fff; font-size: 1.05em; }
+        .badge { font-size: .72em; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+        .badge.live { background: rgba(52,211,153,.18); color: var(--live); border: 1px solid rgba(52,211,153,.45); }
+        .badge.soon { background: rgba(147,197,253,.15); color: var(--blue); border: 1px solid rgba(147,197,253,.4); }
+        .badge.off { background: rgba(255,255,255,.06); color: #94a3b8; border: 1px solid rgba(255,255,255,.12); }
+        .times { color: var(--blue); font-size: .92em; font-variant-numeric: tabular-nums; }
+
+        .actions { margin-left: auto; display: flex; gap: 6px; }
+        .btn {
+            display: inline-block; text-decoration: none; white-space: nowrap;
+            padding: 5px 11px; border-radius: 9px; font-size: .8em; font-weight: 700; color: #fff;
+            transition: .2s;
+        }
+        .btn.tel { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); }
+        .btn.home { background: linear-gradient(135deg, var(--indigo), var(--purple)); }
+        .btn:hover { opacity: .88; transform: translateY(-1px); }
+
+        /* 트랙: 06~22시, 3시간 간격 눈금 */
+        .track {
+            position: relative; height: 22px; border-radius: 7px;
+            background-color: rgba(255,255,255,.04);
+            background-image: linear-gradient(to right, rgba(255,255,255,.09) 1px, transparent 1px);
+            background-size: calc(100% / 16 * 3) 100%;
+        }
+        .bar {
+            position: absolute; top: 3px; bottom: 3px; border-radius: 5px;
+            background: linear-gradient(90deg, var(--indigo), var(--purple));
+            box-shadow: 0 2px 8px rgba(99,102,241,.4);
+        }
+        .bar.live { background: linear-gradient(90deg, #10b981, var(--live)); box-shadow: 0 0 12px rgba(52,211,153,.55); }
+
+        .now-line {
+            position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px;
+            background: #f472b6; box-shadow: 0 0 6px #f472b6; z-index: 2; pointer-events: none;
         }
 
-        /* 1,2,4번째(지역/수영장명/홈페이지) 가운데 정렬 */
-        thead th:nth-child(1), tbody td:nth-child(1),
-        thead th:nth-child(2), tbody td:nth-child(2),
-        thead th:nth-child(4), tbody td:nth-child(4) { text-align: center; }
-
-        /* 3번째(자유수영 가능 시간) 폭 넓히고 줄바꿈 방지 */
-        thead th:nth-child(3), tbody td:nth-child(3) { width: 42%; white-space: nowrap; }
-
-        tbody tr:last-child td { border-bottom: none; }
-        tbody tr:hover { background: rgba(255,255,255,.05); }
-
-        .region { font-weight: 700; color: #c4b5fd; white-space: nowrap; }
-        .place { font-weight: 600; color: #fff; }
-        .tel-link { color: #93c5fd; text-decoration: none; font-weight: 600; border-bottom: 1px dashed rgba(147,197,253,.5); }
-        .tel-link:hover { color: #c4b5fd; }
-        .time { color: #93c5fd; line-height: 1.5; }
-        .tbd { color: #93c5fd; line-height: 1.5; font-style: normal; }
-
-        .link-btn {
-            display: inline-block; text-decoration: none;
-            padding: 7px 14px; border-radius: 10px;
-            font-size: 0.85em; font-weight: 700;
-            color: #fff;
-            background: linear-gradient(135deg, var(--indigo), var(--purple));
-            transition: 0.2s; white-space: nowrap;
-        }
-
-        .link-btn:hover { opacity: 0.88; transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0,0,0,.3); }
+        .legend { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-top: 14px; font-size: .8em; color: #a5b4fc; }
+        .legend i { display: inline-block; width: 14px; height: 8px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
 
         .footer { text-align: center; margin-top: 30px; color: #64748b; font-size: 0.85em; line-height: 1.6; }
 
         @media (max-width: 640px) {
-            thead { display: none; }
-            table, tbody, tr, td { display: block; width: 100%; }
-            tbody tr { border-bottom: 1px solid rgba(255,255,255,.12); padding: 6px 0; }
-            tbody td { border: none; padding: 6px 16px; }
-            tbody td::before { content: attr(data-label); display: block; font-size: 0.72em; color: #a5b4fc; margin-bottom: 2px; }
+            .card { padding: 6px 12px 12px; }
+            .day { padding: 8px 0; font-size: .95em; }
+            .actions { margin-left: 0; width: 100%; }
+            .axis span:nth-child(even) { display: none; }
         }
     </style>
 </head>
@@ -139,59 +166,21 @@
         </span>
     </nav>
 
-    <h1>🏊 자유수영 정보</h1>
-    <p class="subtitle">지역별 자유수영 가능 시간 안내 · 자세한 일정은 각 시설 홈페이지에서 확인하세요</p>
+    <h1>🏊 자유수영 주간 타임라인</h1>
+    <p class="subtitle">요일을 선택하면 그날 자유수영 가능한 시간대를 한눈에 볼 수 있어요 · 자세한 일정은 각 시설 홈페이지에서 확인하세요</p>
 
     <div class="container">
+        <div class="days" id="days"></div>
+        <div class="summary" id="summary"></div>
+
         <div class="card">
-            <table>
-                <thead>
-                    <tr>
-                        <th>지역</th>
-                        <th>수영장명</th>
-                        <th>자유수영 가능 시간</th>
-                        <th>홈페이지</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td data-label="지역"><span class="region">목동</span></td>
-                        <td data-label="수영장명"><span class="place">목동청소년센터 (TEL : <a class="tel-link" href="tel:02-2642-1318">02-2642-1318</a>)</span></td>
-                        <td data-label="자유수영 가능 시간"><span class="time">월~금 : 19:00 ~ 20:50</span></td>
-                        <td data-label="홈페이지"><a class="link-btn" href="https://www.wawa.or.kr/sub04/sub03.php" target="this" rel="noopener">바로가기 ▸</a></td>
-                    </tr>
-                    <tr>
-                        <td data-label="지역"><span class="region">목동</span></td>
-                        <td data-label="수영장명"><span class="place">미진스포츠센터 <br>(TEL : <a class="tel-link" href="tel:02-2646-6096">02-2646-6096</a>)</span></td>
-                        <td data-label="자유수영 가능 시간"><span class="time">화, 목 : 19:00 ~ 21:50<br>토 : 12:00 ~ 18:50</span></td>
-                        <td data-label="홈페이지"><a class="link-btn" href="https://suwimi.com/poolinfo/poolinfoDetail?pbid=130" target="this" rel="noopener">바로가기 ▸</a></td>
-                    </tr>
-                    <tr>
-                        <td data-label="지역"><span class="region">목동</span></td>
-                        <td data-label="수영장명"><span class="place">KBS 스포츠월드<br>(TEL : <a class="tel-link" href="tel:02-2600-8808">02-2600-8808</a>)</span></td>
-                        <td data-label="자유수영 가능 시간"><span class="time">일 : 13:30 ~ 17:00</span></td>
-                        <td data-label="홈페이지"><a class="link-btn" href="https://kbssw.co.kr/sports/iteminfo/detail?clss_code=1001&fclt_code=SPWD" target="this" rel="noopener">바로가기 ▸</a></td>
-                    </tr>
-                    <tr>
-                        <td data-label="지역"><span class="region">용평<br>(웰리힐리,모나용평)</span></td>
-                        <td data-label="수영장명"><span class="place">횡성국민체육센터 <br>(TEL : <a class="tel-link" href="tel:033-342-5663">033-342-5663</a>) </span></td>
-                        <td data-label="자유수영 가능 시간"><span class="time tbd">월~금 : 13:00 ~ 20:00<br>토 : 08:00 ~ 12:00</span></td>
-                        <td data-label="홈페이지"><a class="link-btn" href="https://www.hsg.go.kr/www/contents.do?key=1356" target="this" rel="noopener">바로가기 ▸</a></td>
-                    </tr>
-                    <tr>
-                        <td data-label="지역"><span class="region">태백<br>(하이원)</span></td>
-                        <td data-label="수영장명"><span class="place">태백국민체육센터 <br>(TEL : <a class="tel-link" href="tel:033-552-4499">033-552-4499</a>) </span></td>
-                        <td data-label="자유수영 가능 시간"><span class="time tbd">월~금 : 13:00 ~ 15:00, 18:30 ~ 21:30 <br>토 : 06:00 ~ 12:00, 13:00 ~ 17:30</span></td>
-                        <td data-label="홈페이지"><a class="link-btn" href="https://www.tfmc.or.kr/www/contents/WWW030504.do" target="this" rel="noopener">바로가기 ▸</a></td>
-                    </tr>
-                    <tr>
-                        <td data-label="지역"><span class="region">태백<br>(하이원)</span></td>
-                        <td data-label="수영장명"><span class="place">정선국민체육센터 <br>(TEL : <a class="tel-link" href="tel:033-560-3440">033-560-3440</a>)</span></td>
-                        <td data-label="자유수영 가능 시간"><span class="time tbd">화~토 : 06:00 21:00<br>일 : 06:00 ~ 17:00</span></td>
-                        <td data-label="홈페이지"><a class="link-btn" href="https://jsimc.or.kr/layout/basic/page/page2/page04.html" target="this" rel="noopener">바로가기 ▸</a></td>
-                    </tr>
-                </tbody>
-            </table>
+            <div class="axis" id="axis"></div>
+            <div id="list"></div>
+            <div class="legend">
+                <span><i style="background:linear-gradient(90deg,#6366f1,#a855f7)"></i>자유수영 시간</span>
+                <span><i style="background:#34d399"></i>지금 운영중</span>
+                <span><i style="background:#f472b6;width:3px"></i>현재 시각</span>
+            </div>
         </div>
 
         <div class="footer">
@@ -199,6 +188,156 @@
             <p>© Mr.Music · Aurora Glass Theme</p>
         </div>
     </div>
+
+    <script>
+        /* ───────── 데이터 ─────────
+           days: 0=일, 1=월 … 6=토
+           수영장 추가/수정은 이 배열만 고치면 됩니다. */
+        const REGIONS = [
+            { name: '목동' },
+            { name: '용평', note: '웰리힐리 · 모나용평' },
+            { name: '태백', note: '하이원' },
+        ];
+
+        const POOLS = [
+            {
+                region: '목동', name: '목동청소년센터', tel: '02-2642-1318',
+                url: 'https://www.wawa.or.kr/sub04/sub03.php',
+                schedule: [{ days: [1, 2, 3, 4, 5], times: [['19:00', '20:50']] }],
+            },
+            {
+                region: '목동', name: '미진스포츠센터', tel: '02-2646-6096',
+                url: 'https://suwimi.com/poolinfo/poolinfoDetail?pbid=130',
+                schedule: [
+                    { days: [2, 4], times: [['19:00', '21:50']] },
+                    { days: [6], times: [['12:00', '18:50']] },
+                ],
+            },
+            {
+                region: '목동', name: 'KBS 스포츠월드', tel: '02-2600-8808',
+                url: 'https://kbssw.co.kr/sports/iteminfo/detail?clss_code=1001&fclt_code=SPWD',
+                schedule: [{ days: [0], times: [['13:30', '17:00']] }],
+            },
+            {
+                region: '용평', name: '횡성국민체육센터', tel: '033-342-5663',
+                url: 'https://www.hsg.go.kr/www/contents.do?key=1356',
+                schedule: [
+                    { days: [1, 2, 3, 4, 5], times: [['13:00', '20:00']] },
+                    { days: [6], times: [['08:00', '12:00']] },
+                ],
+            },
+            {
+                region: '태백', name: '태백국민체육센터', tel: '033-552-4499',
+                url: 'https://www.tfmc.or.kr/www/contents/WWW030504.do',
+                schedule: [
+                    { days: [1, 2, 3, 4, 5], times: [['13:00', '15:00'], ['18:30', '21:30']] },
+                    { days: [6], times: [['06:00', '12:00'], ['13:00', '17:30']] },
+                ],
+            },
+            {
+                region: '태백', name: '정선국민체육센터', tel: '033-560-3440',
+                url: 'https://jsimc.or.kr/layout/basic/page/page2/page04.html',
+                schedule: [
+                    { days: [2, 3, 4, 5, 6], times: [['06:00', '21:00']] },
+                    { days: [0], times: [['06:00', '17:00']] },
+                ],
+            },
+        ];
+
+        /* ───────── 렌더링 ───────── */
+        const START = 6, END = 22;               // 타임라인 범위(시)
+        const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];  // 월~일 순서
+        const DAY_NAME = ['일', '월', '화', '수', '목', '금', '토'];
+
+        const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+        const pct = min => Math.min(100, Math.max(0, (min - START * 60) / ((END - START) * 60) * 100));
+        const timesOn = (pool, d) => pool.schedule.filter(s => s.days.includes(d)).flatMap(s => s.times);
+        const fmtDur = m => m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}` : `${m}분`;
+
+        let selected = new Date().getDay();
+
+        function status(ranges, isToday, nowMin) {
+            if (!ranges.length) return { cls: 'off', text: '휴무' };
+            if (!isToday) return null;
+            for (const [s, e] of ranges) {
+                const a = toMin(s), b = toMin(e);
+                if (nowMin >= a && nowMin < b) return { cls: 'live', text: `운영중 · ${fmtDur(b - nowMin)} 남음` };
+            }
+            const next = ranges.map(([s]) => toMin(s)).filter(a => a > nowMin).sort((x, y) => x - y)[0];
+            if (next !== undefined) return { cls: 'soon', text: `${fmtDur(next - nowMin)} 후 시작` };
+            return { cls: 'off', text: '오늘 종료' };
+        }
+
+        function renderDays() {
+            const today = new Date().getDay();
+            document.getElementById('days').innerHTML = DAY_ORDER.map(d => `
+                <button class="day ${d === 6 ? 'sat' : ''} ${d === 0 ? 'sun' : ''} ${d === selected ? 'active' : ''}" data-d="${d}">
+                    ${d === today ? '<span class="today">오늘</span>' : ''}${DAY_NAME[d]}
+                </button>`).join('');
+        }
+
+        function renderAxis() {
+            let html = '';
+            for (let h = START; h <= END; h += 2) html += `<span style="left:${pct(h * 60)}%">${String(h).padStart(2, '0')}</span>`;
+            document.getElementById('axis').innerHTML = html;
+        }
+
+        function render() {
+            const now = new Date();
+            const isToday = selected === now.getDay();
+            const nowMin = now.getHours() * 60 + now.getMinutes();
+            const showNow = isToday && nowMin >= START * 60 && nowMin <= END * 60;
+
+            let openCount = 0, liveCount = 0;
+            const html = REGIONS.map(r => {
+                const pools = POOLS.filter(p => p.region === r.name);
+                if (!pools.length) return '';
+                return `<div class="region-title">${r.name}${r.note ? `<small>${r.note}</small>` : ''}</div>` +
+                    pools.map(p => {
+                        const ranges = timesOn(p, selected);
+                        const st = status(ranges, isToday, nowMin);
+                        if (ranges.length) openCount++;
+                        if (st && st.cls === 'live') liveCount++;
+                        const bars = ranges.map(([s, e]) => {
+                            const a = toMin(s), b = toMin(e);
+                            const live = isToday && nowMin >= a && nowMin < b;
+                            return `<div class="bar ${live ? 'live' : ''}" title="${s} ~ ${e}"
+                                     style="left:${pct(a)}%;width:${pct(b) - pct(a)}%"></div>`;
+                        }).join('');
+                        return `
+                        <div class="pool ${ranges.length ? '' : 'closed'}">
+                            <div class="pool-head">
+                                <span class="pool-name">${p.name}</span>
+                                ${st ? `<span class="badge ${st.cls}">${st.text}</span>` : ''}
+                                <span class="times">${ranges.map(([s, e]) => `${s} ~ ${e}`).join(' · ')}</span>
+                                <span class="actions">
+                                    <a class="btn tel" href="tel:${p.tel}">📞 ${p.tel}</a>
+                                    <a class="btn home" href="${p.url}" target="_blank" rel="noopener">홈페이지 ▸</a>
+                                </span>
+                            </div>
+                            <div class="track">${bars}${showNow ? `<div class="now-line" style="left:${pct(nowMin)}%"></div>` : ''}</div>
+                        </div>`;
+                    }).join('');
+            }).join('');
+
+            document.getElementById('list').innerHTML = html;
+            document.getElementById('summary').innerHTML =
+                `${DAY_NAME[selected]}요일 자유수영 가능 <b>${openCount}</b>곳` +
+                (isToday ? ` · 지금 운영중 <b>${liveCount}</b>곳` : '');
+            renderDays();
+        }
+
+        document.getElementById('days').addEventListener('click', e => {
+            const btn = e.target.closest('.day');
+            if (!btn) return;
+            selected = Number(btn.dataset.d);
+            render();
+        });
+
+        renderAxis();
+        render();
+        setInterval(render, 60 * 1000);   // 1분마다 현재 시각/배지 갱신
+    </script>
 </body>
 
 </html>
