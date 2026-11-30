@@ -18,9 +18,9 @@
         { dir: "SnowPark_P",    label: "SnowPark" },
         { dir: "LPG_Price",     label: "LPG" },
         { dir: "AirTicket_P",   label: "항공권" },
+        { dir: "Swiming",       label: "자유수영" },
         { dir: "PriceTracking", label: "최저가" },
         { dir: "Kiwoom",        label: "키움" },
-        { dir: "Swiming",       label: "자유수영" },
         { dir: "MyAI",          label: "MyAI", cta: true }
     ];
 
