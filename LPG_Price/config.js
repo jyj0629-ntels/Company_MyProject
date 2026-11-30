@@ -8,5 +8,5 @@ var LPG_CONFIG = {
 
     // Google Apps Script 웹 앱 URL (…/exec)
     // LPG_Price/gas-proxy.gs 를 Apps Script로 배포한 뒤 발급된 URL을 입력하세요.
-    GAS_URL: ""
+    GAS_URL: "https://script.google.com/macros/s/AKfycbyowBUj9z2k8rs0zCG2JeZtRMgFjrSxBW_jZQQjtp-HrcvmmxvzqHb2OWNoNlIih9T-lg/exec"
 };
