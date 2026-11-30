@@ -65,13 +65,19 @@
         .hint a { color: #a5b4fc; }
         .hint code { background: rgba(15,23,42,.6); padding: 1px 6px; border-radius: 6px; color: #c4b5fd; }
         .updated { color: #94a3b8; font-size: 0.78em; }
-        .footer { text-align: center; margin-top: 40px; color: #64748b; font-size: 0.9em; }
-
         .search-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
         .search-row input { flex: 1; min-width: 240px; }
-        .search-result { margin-top: 12px; }
-        .search-result .title { color: #c4b5fd; font-size: 0.85em; font-weight: 700; margin-bottom: 6px; }
+        .footer { text-align: center; margin-top: 40px; color: #64748b; font-size: 0.9em; }
+
+        /* 지도 */
+        #map { height: 420px; border-radius: 0 0 18px 18px; z-index: 0; }
+        .leaflet-popup-content { font-family: 'Segoe UI', 'Malgun Gothic', sans-serif; font-size: 0.9em; line-height: 1.6; min-width: 180px; }
+        .popup-name { font-weight: 800; font-size: 1.05em; color: #1e1b4b; margin-bottom: 2px; }
+        .popup-price { color: #16a34a; font-weight: 800; font-size: 1.1em; }
+        .popup-addr { color: #64748b; font-size: 0.85em; margin-top: 2px; }
     </style>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 
 <body>
@@ -104,6 +110,15 @@
                     <p style="margin:8px 0 0">오피넷 API 인증키는 <code>config.js</code>의 <code>OPINET_KEY</code>로 관리되며 화면에는 표시되지 않습니다.</p>
                 </div>
             </div>
+        </div>
+
+        <!-- 지도: 즐겨찾기 충전소 위치 + 가격 -->
+        <div class="card">
+            <div class="card-header">
+                <span>🗺️ 즐겨찾기 충전소 지도</span>
+                <span class="sub">즐겨찾기 충전소 위치 · 마커 클릭 시 가격/주소 확인</span>
+            </div>
+            <div id="map"></div>
         </div>
 
         <!-- 기능1: 구(시군)별 최저가 — 오피넷 "시도별 최저가"처럼 표로 바로 표시 -->
@@ -484,6 +499,108 @@
             }
         }
 
+        // ===== 지도 초기화 (Leaflet + OpenStreetMap) =====
+        var map = L.map("map").setView([37.5, 127.0], 10);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            maxZoom: 18
+        }).addTo(map);
+        var favMarkers = [];
+
+        function updateMapMarkers(rows) {
+            favMarkers.forEach(function (m) { map.removeLayer(m); });
+            favMarkers = [];
+            var validRows = rows.filter(function (r) { return r.lat && r.lng; });
+            if (!validRows.length) return;
+            var bounds = [];
+            validRows.forEach(function (r) {
+                var priceText = r.price > 0 ? r.price.toLocaleString("ko-KR") + "원" : "미조회";
+                var color = r.price > 0 ? "#34d399" : "#94a3b8";
+                var icon = L.divIcon({
+                    className: "",
+                    html: '<div style="background:rgba(15,23,42,.92);border:2px solid ' + color + ';border-radius:10px;padding:4px 9px;font-size:11px;font-weight:800;color:' + color + ';white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5)">⛽ ' + priceText + '</div>',
+                    iconAnchor: [0, 0]
+                });
+                var marker = L.marker([r.lat, r.lng], { icon: icon }).addTo(map);
+                marker.bindPopup(
+                    '<div class="popup-name">' + esc(r.name || r.id) + '</div>' +
+                    '<div class="popup-price">' + priceText + '</div>' +
+                    '<div class="popup-addr">' + esc(r.addr || "-") + '</div>'
+                );
+                favMarkers.push(marker);
+                bounds.push([r.lat, r.lng]);
+            });
+            if (bounds.length === 1) map.setView(bounds[0], 14);
+            else map.fitBounds(bounds, { padding: [40, 40] });
+        }
+
+        // ===== loadFavorites 오버라이드: 조회 완료 후 지도 마커 갱신 =====
+        var _baseFavLoad = loadFavorites;
+        loadFavorites = function () {
+            var box = document.getElementById("favBody");
+            var favs = getFavs();
+            if (!favs.length) {
+                box.innerHTML = '<div class="loading">등록된 즐겨찾기 충전소가 없습니다. 아래에서 충전소 이름으로 검색해 추가하세요.</div>';
+                document.getElementById("favUpdated").textContent = "";
+                updateMapMarkers([]);
+                return;
+            }
+            if (!configured()) { box.innerHTML = noConfigError(); return; }
+
+            box.innerHTML = '<div class="loading">즐겨찾기 ' + favs.length + '곳 실시간 가격 조회 중...</div>';
+            var ids = favs.map(function (f) { return f.id; }).join(",");
+
+            gasFetch({ action: "favs", ids: ids }).then(function (data) {
+                var rows = data.rows || [];
+                var favsNow = getFavs();
+                rows.forEach(function (r) {
+                    if (!r.name) return;
+                    for (var j = 0; j < favsNow.length; j++) {
+                        if (favsNow[j].id === r.id) favsNow[j].name = r.name;
+                    }
+                });
+                saveFavs(favsNow);
+                rows.sort(function (a, b) {
+                    var pa = (a.price && a.price > 0) ? a.price : Infinity;
+                    var pb = (b.price && b.price > 0) ? b.price : Infinity;
+                    return pa - pb;
+                });
+
+                // 지도 마커 갱신
+                updateMapMarkers(rows);
+
+                var html = "";
+                for (var i = 0; i < rows.length; i++) {
+                    var r = rows[i];
+                    var name = r.name || r.id;
+                    if (r.error && !r.price) {
+                        html += '<tr><td>' + (i + 1) + '</td><td>' + esc(name) + '</td><td colspan="4" class="addr">' + esc(r.error) + '</td>' +
+                            '<td><button class="btn btn-sm btn-del" type="button" data-del="' + esc(r.id) + '">삭제</button></td></tr>';
+                        continue;
+                    }
+                    var dt = r.tradeDt ? (r.tradeDt.slice(0, 4) + "-" + r.tradeDt.slice(4, 6) + "-" + r.tradeDt.slice(6, 8)) : "-";
+                    html += '<tr class="' + (i === 0 && r.price > 0 ? "rank1" : "") + '">' +
+                        '<td>' + (i + 1) + '</td><td>' + esc(name) + '</td>' +
+                        '<td><span class="brand">' + esc(brandName(r.brand)) + '</span></td>' +
+                        '<td class="price">' + fmtPrice(r.price) + '</td>' +
+                        '<td>' + dt + '</td>' +
+                        '<td class="addr">' + esc(r.addr || "-") + '</td>' +
+                        '<td><button class="btn btn-sm btn-del" type="button" data-del="' + esc(r.id) + '">삭제</button></td></tr>';
+                }
+                box.innerHTML = '<div class="tbl-wrap"><table>' +
+                    '<thead><tr><th>#</th><th>충전소</th><th>상표</th><th>LPG 가격</th><th>기준일</th><th>주소</th><th></th></tr></thead>' +
+                    '<tbody>' + html + '</tbody></table></div>';
+                document.getElementById("favUpdated").textContent = "업데이트: " + nowText();
+                var dels = box.querySelectorAll("[data-del]");
+                for (var k = 0; k < dels.length; k++) {
+                    dels[k].addEventListener("click", function () { removeFav(this.getAttribute("data-del")); });
+                }
+            }).catch(function (e) {
+                box.innerHTML = e.message === "NO_CONFIG" ? noConfigError()
+                    : '<div class="error">즐겨찾기 조회 실패: ' + esc(e.message) + '</div>';
+            });
+        };
+
         // ===== 초기화: 페이지가 열릴 때마다 자동으로 실시간 조회 =====
         if (!configured()) {
             document.getElementById("setupCard").style.display = "";
@@ -491,7 +608,6 @@
         renderSidoTabs();
         loadLowest();
         loadFavorites();
-    </script>
 </body>
 
 </html>
