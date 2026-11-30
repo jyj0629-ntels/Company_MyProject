@@ -40,8 +40,8 @@
         .gu { font-weight: 700; color: #e2e8f0; }
         .tbl-wrap { overflow-x: auto; }
 
-        select, input[type=text] { background: rgba(15,23,42,.6); border: 1px solid rgba(255,255,255,.2); color: #e2e8f0; border-radius: 10px; padding: 9px 12px; font-size: 0.95em; outline: none; }
-        select:focus, input:focus { border-color: var(--purple); }
+        input[type=text] { background: rgba(15,23,42,.6); border: 1px solid rgba(255,255,255,.2); color: #e2e8f0; border-radius: 10px; padding: 9px 12px; font-size: 0.95em; outline: none; }
+        input:focus { border-color: var(--purple); }
 
         .btn { text-decoration: none; padding: 9px 16px; border-radius: 10px; font-weight: bold; transition: 0.2s; text-align: center; border: none; cursor: pointer; font-size: 0.9em; }
         .btn-primary { background: linear-gradient(135deg, var(--indigo), var(--purple)); color: white; }
@@ -52,6 +52,12 @@
         .btn-del { background: rgba(248,113,113,.15); color: var(--red); border: 1px solid rgba(248,113,113,.45); }
         .btn:hover { opacity: 0.88; transform: translateY(-1px); }
 
+        /* 시도 탭 */
+        .sido-tabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 14px 20px 0; }
+        .sido-tab { padding: 7px 13px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #cbd5e1; font-size: 0.85em; font-weight: 700; cursor: pointer; transition: 0.15s; }
+        .sido-tab:hover { border-color: rgba(168,85,247,.7); color: #fff; }
+        .sido-tab.on { background: linear-gradient(135deg, var(--indigo), var(--purple)); color: #fff; border-color: transparent; }
+
         .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
         .loading { color: #94a3b8; font-size: 0.9em; padding: 20px 0; text-align: center; }
         .error { color: var(--red); font-size: 0.85em; padding: 14px; text-align: center; background: rgba(248,113,113,.08); border-radius: 10px; }
@@ -61,11 +67,10 @@
         .updated { color: #94a3b8; font-size: 0.78em; }
         .footer { text-align: center; margin-top: 40px; color: #64748b; font-size: 0.9em; }
 
-        .key-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-        .key-row input { flex: 1; min-width: 260px; }
-        .key-ok { color: #34d399; font-size: 0.85em; font-weight: 700; }
-        details summary { cursor: pointer; color: #a5b4fc; font-size: 0.85em; margin-top: 10px; }
-        details ol { margin: 8px 0 0 0; padding-left: 20px; }
+        .search-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .search-row input { flex: 1; min-width: 240px; }
+        .search-result { margin-top: 12px; }
+        .search-result .title { color: #c4b5fd; font-size: 0.85em; font-weight: 700; margin-bottom: 6px; }
     </style>
 </head>
 
@@ -86,27 +91,30 @@
 
     <div class="container">
 
-        <!-- GAS 프록시 설정 -->
-        <div class="card" id="gasCard">
-            <div class="card-header"><span>🔗 오피넷 연동 설정 (GAS 프록시)</span><span class="sub" id="gasStatus"></span></div>
+        <!-- 설정 안내 (미설정 시에만 표시) -->
+        <div class="card" id="setupCard" style="display:none">
+            <div class="card-header"><span>⚙️ 최초 1회 설정 필요</span></div>
             <div class="card-body">
-                <div class="key-row">
-                    <input type="text" id="gasUrlInput" placeholder="Apps Script 웹 앱 URL (https://script.google.com/macros/s/.../exec)" autocomplete="off">
-                    <button class="btn btn-primary" type="button" id="saveGasBtn">저장</button>
-                    <button class="btn btn-del btn-sm" type="button" id="clearGasBtn">삭제</button>
+                <div class="hint">
+                    <ol style="margin:0;padding-left:20px">
+                        <li><a href="https://script.new" target="_blank" rel="noopener">script.new</a>로 새 Apps Script 프로젝트를 만들고 <code>LPG_Price/gas-proxy.gs</code> 내용을 붙여넣습니다.</li>
+                        <li>배포 → 새 배포 → 유형: <b>웹 앱</b> → 액세스 권한: <b>모든 사용자</b>로 배포합니다.</li>
+                        <li>발급된 웹 앱 URL(<code>…/exec</code>)을 <code>LPG_Price/config.js</code>의 <code>GAS_URL</code>에 입력하면 끝!</li>
+                    </ol>
+                    <p style="margin:8px 0 0">오피넷 API 인증키는 <code>config.js</code>의 <code>OPINET_KEY</code>로 관리되며 화면에는 표시되지 않습니다.</p>
                 </div>
-                <details>
-                    <summary>최초 1회 설정 방법 (약 5분)</summary>
-                    <div class="hint">
-                        <ol>
-                            <li><a href="https://www.opinet.co.kr/user/custapi/openApiNew.do" target="_blank" rel="noopener">오피넷 Open API</a>에서 무료 인증키를 발급받습니다.</li>
-                            <li><a href="https://script.new" target="_blank" rel="noopener">script.new</a>로 새 Apps Script 프로젝트를 만들고, 저장소의 <code>LPG_Price/gas-proxy.gs</code> 내용을 붙여넣습니다.</li>
-                            <li>코드 상단 <code>OPINET_KEY</code>에 발급받은 인증키를 입력합니다.</li>
-                            <li>배포 → 새 배포 → 유형: <b>웹 앱</b> → 액세스 권한: <b>모든 사용자</b>로 배포합니다.</li>
-                            <li>발급된 웹 앱 URL(<code>…/exec</code>)을 위 입력란에 저장하면 끝! (MyAI의 GAS 설정과 동일한 방식)</li>
-                        </ol>
-                    </div>
-                </details>
+            </div>
+        </div>
+
+        <!-- 기능1: 구(시군)별 최저가 — 오피넷 "시도별 최저가"처럼 표로 바로 표시 -->
+        <div class="card">
+            <div class="card-header">
+                <span>🏆 구(시군)별 LPG 최저가 충전소</span>
+                <span class="updated" id="lowUpdated"></span>
+            </div>
+            <div class="sido-tabs" id="sidoTabs"></div>
+            <div class="card-body">
+                <div id="lowBody"><div class="loading">준비 중...</div></div>
             </div>
         </div>
 
@@ -118,28 +126,15 @@
             </div>
             <div class="card-body">
                 <div id="favBody"><div class="loading">준비 중...</div></div>
-                <p class="hint" style="margin-top:12px;margin-bottom:0">
-                    아래 구별 최저가 표에서 <b>★</b> 버튼으로 즐겨찾기에 추가하거나, 오피넷 충전소 코드(UNI_ID)를 직접 입력해 추가할 수 있습니다.
-                </p>
-                <div class="toolbar" style="margin-top:10px">
-                    <input type="text" id="favIdInput" placeholder="충전소 코드 직접 추가 (예: A0012345)" style="min-width:240px">
-                    <button class="btn btn-green btn-sm" type="button" id="favAddBtn">추가</button>
-                </div>
-            </div>
-        </div>
 
-        <!-- 기능1: 구별 최저가 -->
-        <div class="card">
-            <div class="card-header">
-                <span>🏆 구(시군)별 LPG 최저가 충전소</span>
-                <span class="toolbar">
-                    <select id="sidoSelect"></select>
-                    <button class="btn btn-primary btn-sm" type="button" id="refreshBtn">🔄 새로고침</button>
-                    <span class="updated" id="lowUpdated"></span>
-                </span>
-            </div>
-            <div class="card-body">
-                <div id="lowBody"><div class="loading">준비 중...</div></div>
+                <div class="search-row" style="margin-top:14px">
+                    <input type="text" id="favNameInput" placeholder="충전소 이름으로 검색해서 추가 (예: 강서충전소)">
+                    <button class="btn btn-green" type="button" id="favSearchBtn">🔍 충전소 검색</button>
+                </div>
+                <div class="search-result" id="favSearchResult"></div>
+                <p class="hint" style="margin-top:10px;margin-bottom:0">
+                    충전소 이름으로 검색하면 오피넷에서 해당 LPG 충전소를 찾아 자동으로 등록됩니다. 위 구별 최저가 표의 <b>★</b> 버튼으로도 추가할 수 있습니다.
+                </p>
             </div>
         </div>
 
@@ -150,9 +145,10 @@
         <p>© Mr.Music · LPG Price Dashboard</p>
     </div>
 
+    <script src="config.js"></script>
     <script>
         // ===== 설정 =====
-        var LS_GAS = "lpg_gas_url";     // GAS 웹 앱 URL
+        var CFG = (typeof LPG_CONFIG !== "undefined" && LPG_CONFIG) ? LPG_CONFIG : {};
         var LS_FAV = "lpg_favorites";   // [{id, name}]
         var LS_SIDO = "lpg_sido";       // 선택한 시도 코드
 
@@ -171,14 +167,16 @@
             RTX: "고속도로알뜰", NHO: "농협알뜰", ETC: "자가상표"
         };
 
-        function getGasUrl() { return (localStorage.getItem(LS_GAS) || "").trim(); }
+        function configured() {
+            return !!(CFG.GAS_URL && CFG.OPINET_KEY);
+        }
 
         function gasFetch(params) {
-            var url = getGasUrl();
-            if (!url) return Promise.reject(new Error("NO_GAS_URL"));
-            var qs = [];
+            if (!configured()) return Promise.reject(new Error("NO_CONFIG"));
+            var qs = ["certkey=" + encodeURIComponent(CFG.OPINET_KEY)];
             for (var k in params) qs.push(k + "=" + encodeURIComponent(params[k]));
-            return fetch(url + (url.indexOf("?") >= 0 ? "&" : "?") + qs.join("&"))
+            var url = CFG.GAS_URL + (CFG.GAS_URL.indexOf("?") >= 0 ? "&" : "?") + qs.join("&");
+            return fetch(url)
                 .then(function (res) {
                     if (!res.ok) throw new Error("HTTP " + res.status);
                     return res.json();
@@ -207,30 +205,9 @@
             return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         }
 
-        function noGasError() {
-            return '<div class="error">오피넷 연동 설정이 필요합니다. 상단 🔗 카드에서 GAS 프록시 URL을 저장하면 자동으로 조회됩니다.</div>';
+        function noConfigError() {
+            return '<div class="error">최초 설정이 필요합니다. 상단 ⚙️ 안내에 따라 <b>config.js</b>의 GAS_URL을 설정하세요.</div>';
         }
-
-        // ===== GAS URL UI =====
-        function renderGasStatus() {
-            var has = !!getGasUrl();
-            document.getElementById("gasStatus").innerHTML = has ? '<span class="key-ok">✔ 연결됨</span>' : "미설정";
-            document.getElementById("gasCard").style.borderColor = has ? "rgba(52,211,153,.4)" : "rgba(248,113,113,.5)";
-        }
-
-        document.getElementById("saveGasBtn").onclick = function () {
-            var v = document.getElementById("gasUrlInput").value.trim();
-            if (!v) { alert("GAS 웹 앱 URL을 입력하세요."); return; }
-            if (v.indexOf("https://script.google.com/") !== 0) { alert("https://script.google.com/ 으로 시작하는 웹 앱 URL을 입력하세요."); return; }
-            localStorage.setItem(LS_GAS, v);
-            document.getElementById("gasUrlInput").value = "";
-            renderGasStatus();
-            loadAll();
-        };
-        document.getElementById("clearGasBtn").onclick = function () {
-            localStorage.removeItem(LS_GAS);
-            renderGasStatus();
-        };
 
         // ===== 즐겨찾기 저장소 =====
         function getFavs() {
@@ -248,19 +225,97 @@
             saveFavs(favs);
             loadFavorites();
             renderLowStars();
+            renderSearchAddBtns();
         }
         function removeFav(id) {
             saveFavs(getFavs().filter(function (f) { return f.id !== id; }));
             loadFavorites();
             renderLowStars();
+            renderSearchAddBtns();
         }
 
-        document.getElementById("favAddBtn").onclick = function () {
-            var id = document.getElementById("favIdInput").value.trim().toUpperCase();
-            if (!id) { alert("충전소 코드(UNI_ID)를 입력하세요."); return; }
-            document.getElementById("favIdInput").value = "";
-            addFav(id, id);
-        };
+        // ===== 기능3: 충전소 이름 검색으로 즐겨찾기 추가 =====
+        var lastSearchRows = [];
+
+        function searchStations() {
+            var box = document.getElementById("favSearchResult");
+            var name = document.getElementById("favNameInput").value.trim();
+            if (!name) { alert("충전소 이름을 입력하세요."); return; }
+            if (!configured()) { box.innerHTML = noConfigError(); return; }
+
+            box.innerHTML = '<div class="loading">오피넷에서 "' + esc(name) + '" 충전소 검색 중...</div>';
+
+            gasFetch({ action: "search", name: name }).then(function (data) {
+                lastSearchRows = data.rows || [];
+                if (!lastSearchRows.length) {
+                    box.innerHTML = '<div class="error">"' + esc(name) + '" 이름의 LPG 충전소를 찾지 못했습니다. 이름 일부만 입력해 보세요.</div>';
+                    return;
+                }
+
+                var html = "";
+                lastSearchRows.forEach(function (s) {
+                    html += '<tr>' +
+                        '<td>' + esc(s.name) + '</td>' +
+                        '<td><span class="brand">' + esc(brandName(s.brand)) + '</span></td>' +
+                        '<td class="addr">' + esc(s.addr || "-") + '</td>' +
+                        '<td><button class="btn btn-sm ' + (isFav(s.id) ? 'btn-del" data-sdel="' : 'btn-green" data-sadd="') + esc(s.id) + '" data-name="' + esc(s.name) + '" type="button">' + (isFav(s.id) ? "해제" : "+ 추가") + '</button></td>' +
+                    '</tr>';
+                });
+
+                box.innerHTML = '<div class="title">검색 결과 (' + lastSearchRows.length + '곳 · LPG 충전소만 표시)</div>' +
+                    '<div class="tbl-wrap"><table>' +
+                    '<thead><tr><th>충전소</th><th>상표</th><th>주소</th><th></th></tr></thead>' +
+                    '<tbody>' + html + '</tbody></table></div>';
+
+                bindSearchBtns();
+            }).catch(function (e) {
+                box.innerHTML = e.message === "NO_CONFIG" ? noConfigError()
+                    : '<div class="error">검색 실패: ' + esc(e.message) + '</div>';
+            });
+        }
+
+        function bindSearchBtns() {
+            var box = document.getElementById("favSearchResult");
+            var adds = box.querySelectorAll("[data-sadd]");
+            for (var i = 0; i < adds.length; i++) {
+                adds[i].addEventListener("click", function () {
+                    addFav(this.getAttribute("data-sadd"), this.getAttribute("data-name"));
+                });
+            }
+            var dels = box.querySelectorAll("[data-sdel]");
+            for (var j = 0; j < dels.length; j++) {
+                dels[j].addEventListener("click", function () {
+                    removeFav(this.getAttribute("data-sdel"));
+                });
+            }
+        }
+
+        // 즐겨찾기 상태 변경 시 검색 결과의 버튼 상태 갱신
+        function renderSearchAddBtns() {
+            var box = document.getElementById("favSearchResult");
+            if (!box.querySelector("table") || !lastSearchRows.length) return;
+            var btns = box.querySelectorAll("[data-sadd],[data-sdel]");
+            for (var i = 0; i < btns.length; i++) {
+                var b = btns[i];
+                var id = b.getAttribute("data-sadd") || b.getAttribute("data-sdel");
+                if (isFav(id)) {
+                    b.className = "btn btn-sm btn-del";
+                    b.textContent = "해제";
+                    b.setAttribute("data-sdel", id);
+                    b.removeAttribute("data-sadd");
+                } else {
+                    b.className = "btn btn-sm btn-green";
+                    b.textContent = "+ 추가";
+                    b.setAttribute("data-sadd", id);
+                    b.removeAttribute("data-sdel");
+                }
+            }
+        }
+
+        document.getElementById("favSearchBtn").onclick = searchStations;
+        document.getElementById("favNameInput").addEventListener("keydown", function (e) {
+            if (e.key === "Enter") searchStations();
+        });
 
         // ===== 기능2: 즐겨찾기 실시간 가격 (최저가순 정렬) =====
         function loadFavorites() {
@@ -268,12 +323,12 @@
             var favs = getFavs();
 
             if (!favs.length) {
-                box.innerHTML = '<div class="loading">등록된 즐겨찾기 충전소가 없습니다.</div>';
+                box.innerHTML = '<div class="loading">등록된 즐겨찾기 충전소가 없습니다. 아래에서 충전소 이름으로 검색해 추가하세요.</div>';
                 document.getElementById("favUpdated").textContent = "";
                 return;
             }
-            if (!getGasUrl()) {
-                box.innerHTML = noGasError();
+            if (!configured()) {
+                box.innerHTML = noConfigError();
                 return;
             }
 
@@ -331,19 +386,40 @@
                     dels[k].addEventListener("click", function () { removeFav(this.getAttribute("data-del")); });
                 }
             }).catch(function (e) {
-                box.innerHTML = e.message === "NO_GAS_URL" ? noGasError()
+                box.innerHTML = e.message === "NO_CONFIG" ? noConfigError()
                     : '<div class="error">즐겨찾기 조회 실패: ' + esc(e.message) + '</div>';
             });
         }
 
-        // ===== 기능1: 구(시군)별 최저가 =====
+        // ===== 기능1: 구(시군)별 최저가 — 시도 탭 + 자동 표시 =====
+        function currentSido() {
+            return localStorage.getItem(LS_SIDO) || "01";
+        }
+
+        function renderSidoTabs() {
+            var wrap = document.getElementById("sidoTabs");
+            var cur = currentSido();
+            wrap.innerHTML = "";
+            SIDO_LIST.forEach(function (s) {
+                var b = document.createElement("button");
+                b.type = "button";
+                b.className = "sido-tab" + (s[0] === cur ? " on" : "");
+                b.textContent = s[1];
+                b.onclick = function () {
+                    localStorage.setItem(LS_SIDO, s[0]);
+                    renderSidoTabs();
+                    loadLowest();
+                };
+                wrap.appendChild(b);
+            });
+        }
+
         function loadLowest() {
             var box = document.getElementById("lowBody");
-            var sido = document.getElementById("sidoSelect").value;
-            localStorage.setItem(LS_SIDO, sido);
+            var sido = currentSido();
 
-            if (!getGasUrl()) {
-                box.innerHTML = noGasError();
+            if (!configured()) {
+                box.innerHTML = noConfigError();
                 document.getElementById("lowUpdated").textContent = "";
                 return;
             }
@@ -351,9 +427,10 @@
             box.innerHTML = '<div class="loading">오피넷에서 구별 최저가 실시간 조회 중... (수 초 소요)</div>';
 
             gasFetch({ action: "lowest", sido: sido }).then(function (data) {
+                if (currentSido() !== sido) return; // 탭이 바뀐 경우 무시
                 var rows = data.rows || [];
                 if (!rows.length) {
-                    box.innerHTML = '<div class="error">조회 결과가 없습니다. GAS의 오피넷 인증키를 확인하세요.</div>';
+                    box.innerHTML = '<div class="error">조회 결과가 없습니다. config.js의 오피넷 인증키를 확인하세요.</div>';
                     return;
                 }
 
@@ -376,7 +453,7 @@
                         '<td><span class="brand">' + esc(brandName(s.brand)) + '</span></td>' +
                         '<td class="price">' + fmtPrice(s.price) + '</td>' +
                         '<td class="addr">' + esc(s.addr || "-") + '</td>' +
-                        '<td><button class="btn btn-sm btn-star' + (isFav(s.id) ? " on" : "") + '" type="button" data-star="' + esc(s.id) + '" data-name="' + esc(s.name || "") + '">★</button></td>' +
+                        '<td><button class="btn btn-sm btn-star' + (isFav(s.id) ? " on" : "") + '" type="button" data-star="' + esc(s.id) + '" data-name="' + esc(s.name || "") + '" title="즐겨찾기 추가/해제">★</button></td>' +
                     '</tr>';
                 });
 
@@ -394,7 +471,7 @@
                     });
                 }
             }).catch(function (e) {
-                box.innerHTML = e.message === "NO_GAS_URL" ? noGasError()
+                box.innerHTML = e.message === "NO_CONFIG" ? noConfigError()
                     : '<div class="error">조회 실패: ' + esc(e.message) + '</div>';
             });
         }
@@ -407,30 +484,13 @@
             }
         }
 
-        // ===== 초기화 =====
-        function initSido() {
-            var sel = document.getElementById("sidoSelect");
-            var saved = localStorage.getItem(LS_SIDO) || "01";
-            SIDO_LIST.forEach(function (s) {
-                var opt = document.createElement("option");
-                opt.value = s[0];
-                opt.textContent = s[1];
-                if (s[0] === saved) opt.selected = true;
-                sel.appendChild(opt);
-            });
-            sel.onchange = loadLowest;
+        // ===== 초기화: 페이지가 열릴 때마다 자동으로 실시간 조회 =====
+        if (!configured()) {
+            document.getElementById("setupCard").style.display = "";
         }
-
-        document.getElementById("refreshBtn").onclick = loadLowest;
-
-        function loadAll() {
-            loadFavorites();
-            loadLowest();
-        }
-
-        initSido();
-        renderGasStatus();
-        loadAll(); // 페이지가 열리거나 새로고침될 때마다 실시간 조회
+        renderSidoTabs();
+        loadLowest();
+        loadFavorites();
     </script>
 </body>
 
