@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LPG 최저가 찾기</title>
+    <style>
+        :root {
+            --indigo: #6366f1;
+            --purple: #a855f7;
+            --green: #10b981;
+            --amber: #f59e0b;
+            --red: #f87171;
+        }
+
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', 'Malgun Gothic', sans-serif; margin: 0; padding: 20px; color: #e2e8f0; min-height: 100vh;
+            background: radial-gradient(60vw 60vh at 15% 5%, rgba(99,102,241,.55), transparent 60%),
+                radial-gradient(50vw 50vh at 90% 25%, rgba(236,72,153,.45), transparent 55%),
+                linear-gradient(135deg, #0f172a, #1e1b4b);
+            background-attachment: fixed; }
+        h1 { text-align: center; color: #fff; margin-bottom: 6px; font-weight: 800; }
+        .subtitle { text-align: center; color: #a5b4fc; margin: 0 0 24px; font-size: 0.9em; }
+        .container { display: flex; flex-direction: column; gap: 20px; max-width: 1100px; margin: 0 auto; }
+        .card { background: rgba(255,255,255,.08); border-radius: 18px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,.14);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+        .card-header { background: linear-gradient(135deg, rgba(99,102,241,.55), rgba(168,85,247,.45)); color: white; padding: 15px 20px; font-size: 1.15em; font-weight: bold; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid rgba(255,255,255,.12); }
+        .card-header .sub { font-size: 0.78em; font-weight: 500; opacity: 0.95; }
+        .card-body { padding: 18px 20px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+        th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.1); white-space: nowrap; }
+        td.addr { white-space: normal; color: #94a3b8; font-size: 0.92em; }
+        th { color: #c4b5fd; font-weight: 700; font-size: 0.85em; }
+        tbody tr:hover { background: rgba(255,255,255,.05); }
+        .price { font-weight: 800; color: #fff; }
+        .rank1 .price { color: #34d399; }
+        .brand { display: inline-block; font-size: 0.78em; font-weight: 700; padding: 2px 7px; border-radius: 7px; background: rgba(99,102,241,.3); color: #c7d2fe; }
+        .gu { font-weight: 700; color: #e2e8f0; }
+        .tbl-wrap { overflow-x: auto; }
+
+        select, input[type=text] { background: rgba(15,23,42,.6); border: 1px solid rgba(255,255,255,.2); color: #e2e8f0; border-radius: 10px; padding: 9px 12px; font-size: 0.95em; outline: none; }
+        select:focus, input:focus { border-color: var(--purple); }
+
+        .btn { text-decoration: none; padding: 9px 16px; border-radius: 10px; font-weight: bold; transition: 0.2s; text-align: center; border: none; cursor: pointer; font-size: 0.9em; }
+        .btn-primary { background: linear-gradient(135deg, var(--indigo), var(--purple)); color: white; }
+        .btn-green { background: var(--green); color: white; }
+        .btn-sm { padding: 4px 10px; font-size: 0.8em; border-radius: 8px; }
+        .btn-star { background: rgba(245,158,11,.2); color: var(--amber); border: 1px solid rgba(245,158,11,.5); }
+        .btn-star.on { background: var(--amber); color: #1e1b4b; }
+        .btn-del { background: rgba(248,113,113,.15); color: var(--red); border: 1px solid rgba(248,113,113,.45); }
+        .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+        .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .loading { color: #94a3b8; font-size: 0.9em; padding: 20px 0; text-align: center; }
+        .error { color: var(--red); font-size: 0.85em; padding: 14px; text-align: center; background: rgba(248,113,113,.08); border-radius: 10px; }
+        .hint { color: #94a3b8; font-size: 0.8em; line-height: 1.6; }
+        .hint a { color: #a5b4fc; }
+        .hint code { background: rgba(15,23,42,.6); padding: 1px 6px; border-radius: 6px; color: #c4b5fd; }
+        .updated { color: #94a3b8; font-size: 0.78em; }
+        .footer { text-align: center; margin-top: 40px; color: #64748b; font-size: 0.9em; }
+
+        .key-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .key-row input { flex: 1; min-width: 260px; }
+        .key-ok { color: #34d399; font-size: 0.85em; font-weight: 700; }
+        details summary { cursor: pointer; color: #a5b4fc; font-size: 0.85em; margin-top: 10px; }
+        details ol { margin: 8px 0 0 0; padding-left: 20px; }
+    </style>
+</head>
+
+<body>
+    <nav style="position:sticky;top:0;z-index:9999;display:flex;align-items:center;gap:16px;padding:12px 22px;background:linear-gradient(135deg,#0f172a,#1e1b4b);border-bottom:1px solid rgba(255,255,255,.12);font-family:'Segoe UI','Malgun Gothic',sans-serif;margin:-20px -20px 16px">
+      <span style="display:flex;align-items:center;gap:9px;font-weight:800;font-size:1.15rem;color:#fff"><span style="width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(135deg,#6366f1,#a855f7)">♪</span> Mr.Music</span>
+      <span style="margin-left:auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <a href="../ETF_Stock_P/index.html" style="color:#c7d2fe;text-decoration:none;font-size:.9rem">ETF</a>
+        <a href="../SnowPark_P/index.html" style="color:#c7d2fe;text-decoration:none;font-size:.9rem">SnowPark</a>
+        <a href="../AirTicket_P/index.html" style="color:#c7d2fe;text-decoration:none;font-size:.9rem">항공권</a>
+        <a href="../Kiwoom/index.html" style="color:#c7d2fe;text-decoration:none;font-size:.9rem">키움</a>
+        <a href="../MyAI/index.html" style="color:#c7d2fe;text-decoration:none;font-size:.9rem">MyAI</a>
+        <a href="../index.html" style="color:#c7d2fe;text-decoration:none;font-size:.9rem">← 허브</a>
+      </span>
+    </nav>
+    <h1>⛽ LPG 최저가 찾기</h1>
+    <p class="subtitle">오피넷 실시간 연동 · 구(시군)별 LPG 충전소 최저가 · 즐겨찾기 충전소 가격 비교</p>
+
+    <div class="container">
+
+        <!-- GAS 프록시 설정 -->
+        <div class="card" id="gasCard">
+            <div class="card-header"><span>🔗 오피넷 연동 설정 (GAS 프록시)</span><span class="sub" id="gasStatus"></span></div>
+            <div class="card-body">
+                <div class="key-row">
+                    <input type="text" id="gasUrlInput" placeholder="Apps Script 웹 앱 URL (https://script.google.com/macros/s/.../exec)" autocomplete="off">
+                    <button class="btn btn-primary" type="button" id="saveGasBtn">저장</button>
+                    <button class="btn btn-del btn-sm" type="button" id="clearGasBtn">삭제</button>
+                </div>
+                <details>
+                    <summary>최초 1회 설정 방법 (약 5분)</summary>
+                    <div class="hint">
+                        <ol>
+                            <li><a href="https://www.opinet.co.kr/user/custapi/openApiNew.do" target="_blank" rel="noopener">오피넷 Open API</a>에서 무료 인증키를 발급받습니다.</li>
+                            <li><a href="https://script.new" target="_blank" rel="noopener">script.new</a>로 새 Apps Script 프로젝트를 만들고, 저장소의 <code>LPG_Price/gas-proxy.gs</code> 내용을 붙여넣습니다.</li>
+                            <li>코드 상단 <code>OPINET_KEY</code>에 발급받은 인증키를 입력합니다.</li>
+                            <li>배포 → 새 배포 → 유형: <b>웹 앱</b> → 액세스 권한: <b>모든 사용자</b>로 배포합니다.</li>
+                            <li>발급된 웹 앱 URL(<code>…/exec</code>)을 위 입력란에 저장하면 끝! (MyAI의 GAS 설정과 동일한 방식)</li>
+                        </ol>
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <!-- 기능2: 즐겨찾기 충전소 -->
+        <div class="card">
+            <div class="card-header">
+                <span>⭐ 즐겨찾기 충전소 <span class="sub">(최저가순 자동 정렬)</span></span>
+                <span class="updated" id="favUpdated"></span>
+            </div>
+            <div class="card-body">
+                <div id="favBody"><div class="loading">준비 중...</div></div>
+                <p class="hint" style="margin-top:12px;margin-bottom:0">
+                    아래 구별 최저가 표에서 <b>★</b> 버튼으로 즐겨찾기에 추가하거나, 오피넷 충전소 코드(UNI_ID)를 직접 입력해 추가할 수 있습니다.
+                </p>
+                <div class="toolbar" style="margin-top:10px">
+                    <input type="text" id="favIdInput" placeholder="충전소 코드 직접 추가 (예: A0012345)" style="min-width:240px">
+                    <button class="btn btn-green btn-sm" type="button" id="favAddBtn">추가</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 기능1: 구별 최저가 -->
+        <div class="card">
+            <div class="card-header">
+                <span>🏆 구(시군)별 LPG 최저가 충전소</span>
+                <span class="toolbar">
+                    <select id="sidoSelect"></select>
+                    <button class="btn btn-primary btn-sm" type="button" id="refreshBtn">🔄 새로고침</button>
+                    <span class="updated" id="lowUpdated"></span>
+                </span>
+            </div>
+            <div class="card-body">
+                <div id="lowBody"><div class="loading">준비 중...</div></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="footer">
+        <p>가격 데이터: <a href="https://www.opinet.co.kr" target="_blank" rel="noopener" style="color:#a5b4fc">한국석유공사 오피넷</a> Open API (자동차용부탄 K015) · 페이지가 열리거나 새로고침될 때마다 실시간 조회합니다.</p>
+        <p>© Mr.Music · LPG Price Dashboard</p>
+    </div>
+
+    <script>
+        // ===== 설정 =====
+        var LS_GAS = "lpg_gas_url";     // GAS 웹 앱 URL
+        var LS_FAV = "lpg_favorites";   // [{id, name}]
+        var LS_SIDO = "lpg_sido";       // 선택한 시도 코드
+
+        // 오피넷 공식 areaCode.do 기준 시도코드
+        var SIDO_LIST = [
+            ["01", "서울"], ["02", "경기"], ["15", "인천"],
+            ["03", "강원"], ["04", "충북"], ["05", "충남"], ["17", "대전"], ["19", "세종"],
+            ["06", "전북"], ["07", "전남"], ["16", "광주"],
+            ["08", "경북"], ["09", "경남"], ["14", "대구"], ["10", "부산"], ["18", "울산"],
+            ["11", "제주"]
+        ];
+
+        var BRAND = {
+            SKG: "SK가스", E1G: "E1", SKE: "SK에너지", GSC: "GS칼텍스",
+            HDO: "현대오일뱅크", SOL: "S-OIL", RTO: "알뜰", RTE: "자영알뜰",
+            RTX: "고속도로알뜰", NHO: "농협알뜰", ETC: "자가상표"
+        };
+
+        function getGasUrl() { return (localStorage.getItem(LS_GAS) || "").trim(); }
+
+        function gasFetch(params) {
+            var url = getGasUrl();
+            if (!url) return Promise.reject(new Error("NO_GAS_URL"));
+            var qs = [];
+            for (var k in params) qs.push(k + "=" + encodeURIComponent(params[k]));
+            return fetch(url + (url.indexOf("?") >= 0 ? "&" : "?") + qs.join("&"))
+                .then(function (res) {
+                    if (!res.ok) throw new Error("HTTP " + res.status);
+                    return res.json();
+                })
+                .then(function (data) {
+                    if (data && data.error) throw new Error(data.error);
+                    return data;
+                });
+        }
+
+        function brandName(cd) { return BRAND[cd] || cd || "-"; }
+
+        function fmtPrice(p) {
+            var n = Number(p);
+            if (!p || isNaN(n) || n <= 0) return "-";
+            return n.toLocaleString("ko-KR") + "원";
+        }
+
+        function nowText() {
+            var d = new Date();
+            function z(n) { return (n < 10 ? "0" : "") + n; }
+            return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + ":" + z(d.getMinutes()) + ":" + z(d.getSeconds());
+        }
+
+        function esc(s) {
+            return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function noGasError() {
+            return '<div class="error">오피넷 연동 설정이 필요합니다. 상단 🔗 카드에서 GAS 프록시 URL을 저장하면 자동으로 조회됩니다.</div>';
+        }
+
+        // ===== GAS URL UI =====
+        function renderGasStatus() {
+            var has = !!getGasUrl();
+            document.getElementById("gasStatus").innerHTML = has ? '<span class="key-ok">✔ 연결됨</span>' : "미설정";
+            document.getElementById("gasCard").style.borderColor = has ? "rgba(52,211,153,.4)" : "rgba(248,113,113,.5)";
+        }
+
+        document.getElementById("saveGasBtn").onclick = function () {
+            var v = document.getElementById("gasUrlInput").value.trim();
+            if (!v) { alert("GAS 웹 앱 URL을 입력하세요."); return; }
+            if (v.indexOf("https://script.google.com/") !== 0) { alert("https://script.google.com/ 으로 시작하는 웹 앱 URL을 입력하세요."); return; }
+            localStorage.setItem(LS_GAS, v);
+            document.getElementById("gasUrlInput").value = "";
+            renderGasStatus();
+            loadAll();
+        };
+        document.getElementById("clearGasBtn").onclick = function () {
+            localStorage.removeItem(LS_GAS);
+            renderGasStatus();
+        };
+
+        // ===== 즐겨찾기 저장소 =====
+        function getFavs() {
+            try { return JSON.parse(localStorage.getItem(LS_FAV)) || []; } catch (e) { return []; }
+        }
+        function saveFavs(list) { localStorage.setItem(LS_FAV, JSON.stringify(list)); }
+        function isFav(id) {
+            return getFavs().some(function (f) { return f.id === id; });
+        }
+        function addFav(id, name) {
+            if (!id) return;
+            var favs = getFavs();
+            if (favs.some(function (f) { return f.id === id; })) return;
+            favs.push({ id: id, name: name || id });
+            saveFavs(favs);
+            loadFavorites();
+            renderLowStars();
+        }
+        function removeFav(id) {
+            saveFavs(getFavs().filter(function (f) { return f.id !== id; }));
+            loadFavorites();
+            renderLowStars();
+        }
+
+        document.getElementById("favAddBtn").onclick = function () {
+            var id = document.getElementById("favIdInput").value.trim().toUpperCase();
+            if (!id) { alert("충전소 코드(UNI_ID)를 입력하세요."); return; }
+            document.getElementById("favIdInput").value = "";
+            addFav(id, id);
+        };
+
+        // ===== 기능2: 즐겨찾기 실시간 가격 (최저가순 정렬) =====
+        function loadFavorites() {
+            var box = document.getElementById("favBody");
+            var favs = getFavs();
+
+            if (!favs.length) {
+                box.innerHTML = '<div class="loading">등록된 즐겨찾기 충전소가 없습니다.</div>';
+                document.getElementById("favUpdated").textContent = "";
+                return;
+            }
+            if (!getGasUrl()) {
+                box.innerHTML = noGasError();
+                return;
+            }
+
+            box.innerHTML = '<div class="loading">즐겨찾기 ' + favs.length + '곳 실시간 가격 조회 중...</div>';
+
+            var ids = favs.map(function (f) { return f.id; }).join(",");
+
+            gasFetch({ action: "favs", ids: ids }).then(function (data) {
+                var rows = data.rows || [];
+
+                // 실제 상호로 즐겨찾기 이름 갱신
+                var favsNow = getFavs();
+                rows.forEach(function (r) {
+                    if (!r.name) return;
+                    for (var j = 0; j < favsNow.length; j++) {
+                        if (favsNow[j].id === r.id) favsNow[j].name = r.name;
+                    }
+                });
+                saveFavs(favsNow);
+
+                rows.sort(function (a, b) {
+                    var pa = (a.price && a.price > 0) ? a.price : Infinity;
+                    var pb = (b.price && b.price > 0) ? b.price : Infinity;
+                    return pa - pb;
+                });
+
+                var html = "";
+                for (var i = 0; i < rows.length; i++) {
+                    var r = rows[i];
+                    var name = r.name || r.id;
+                    if (r.error) {
+                        html += '<tr><td>' + (i + 1) + '</td><td>' + esc(name) + '</td><td colspan="4" class="addr">' + esc(r.error) + '</td>' +
+                            '<td><button class="btn btn-sm btn-del" type="button" data-del="' + esc(r.id) + '">삭제</button></td></tr>';
+                        continue;
+                    }
+                    var dt = r.tradeDt ? (r.tradeDt.slice(0, 4) + "-" + r.tradeDt.slice(4, 6) + "-" + r.tradeDt.slice(6, 8)) : "-";
+                    html += '<tr class="' + (i === 0 && r.price > 0 ? "rank1" : "") + '">' +
+                        '<td>' + (i + 1) + '</td>' +
+                        '<td>' + esc(name) + '</td>' +
+                        '<td><span class="brand">' + esc(brandName(r.brand)) + '</span></td>' +
+                        '<td class="price">' + fmtPrice(r.price) + '</td>' +
+                        '<td>' + dt + '</td>' +
+                        '<td class="addr">' + esc(r.addr || "-") + '</td>' +
+                        '<td><button class="btn btn-sm btn-del" type="button" data-del="' + esc(r.id) + '">삭제</button></td>' +
+                    '</tr>';
+                }
+
+                box.innerHTML = '<div class="tbl-wrap"><table>' +
+                    '<thead><tr><th>#</th><th>충전소</th><th>상표</th><th>LPG 가격</th><th>기준일</th><th>주소</th><th></th></tr></thead>' +
+                    '<tbody>' + html + '</tbody></table></div>';
+                document.getElementById("favUpdated").textContent = "업데이트: " + nowText();
+
+                var dels = box.querySelectorAll("[data-del]");
+                for (var k = 0; k < dels.length; k++) {
+                    dels[k].addEventListener("click", function () { removeFav(this.getAttribute("data-del")); });
+                }
+            }).catch(function (e) {
+                box.innerHTML = e.message === "NO_GAS_URL" ? noGasError()
+                    : '<div class="error">즐겨찾기 조회 실패: ' + esc(e.message) + '</div>';
+            });
+        }
+
+        // ===== 기능1: 구(시군)별 최저가 =====
+        function loadLowest() {
+            var box = document.getElementById("lowBody");
+            var sido = document.getElementById("sidoSelect").value;
+            localStorage.setItem(LS_SIDO, sido);
+
+            if (!getGasUrl()) {
+                box.innerHTML = noGasError();
+                document.getElementById("lowUpdated").textContent = "";
+                return;
+            }
+
+            box.innerHTML = '<div class="loading">오피넷에서 구별 최저가 실시간 조회 중... (수 초 소요)</div>';
+
+            gasFetch({ action: "lowest", sido: sido }).then(function (data) {
+                var rows = data.rows || [];
+                if (!rows.length) {
+                    box.innerHTML = '<div class="error">조회 결과가 없습니다. GAS의 오피넷 인증키를 확인하세요.</div>';
+                    return;
+                }
+
+                var minPrice = Infinity;
+                rows.forEach(function (r) {
+                    if (r.station && r.station.price > 0) minPrice = Math.min(minPrice, r.station.price);
+                });
+
+                var html = "";
+                rows.forEach(function (r) {
+                    var s = r.station;
+                    if (!s) {
+                        html += '<tr><td class="gu">' + esc(r.areaNm) + '</td><td colspan="4" class="addr">LPG 충전소 정보 없음</td><td></td></tr>';
+                        return;
+                    }
+                    var isMin = s.price === minPrice;
+                    html += '<tr class="' + (isMin ? "rank1" : "") + '">' +
+                        '<td class="gu">' + esc(r.areaNm) + (isMin ? " 🏆" : "") + '</td>' +
+                        '<td>' + esc(s.name || "-") + '</td>' +
+                        '<td><span class="brand">' + esc(brandName(s.brand)) + '</span></td>' +
+                        '<td class="price">' + fmtPrice(s.price) + '</td>' +
+                        '<td class="addr">' + esc(s.addr || "-") + '</td>' +
+                        '<td><button class="btn btn-sm btn-star' + (isFav(s.id) ? " on" : "") + '" type="button" data-star="' + esc(s.id) + '" data-name="' + esc(s.name || "") + '">★</button></td>' +
+                    '</tr>';
+                });
+
+                box.innerHTML = '<div class="tbl-wrap"><table>' +
+                    '<thead><tr><th>구/시군</th><th>최저가 충전소</th><th>상표</th><th>LPG 가격</th><th>주소</th><th>즐겨찾기</th></tr></thead>' +
+                    '<tbody>' + html + '</tbody></table></div>';
+                document.getElementById("lowUpdated").textContent = "업데이트: " + nowText();
+
+                var stars = box.querySelectorAll("[data-star]");
+                for (var k = 0; k < stars.length; k++) {
+                    stars[k].addEventListener("click", function () {
+                        var id = this.getAttribute("data-star");
+                        if (isFav(id)) removeFav(id);
+                        else addFav(id, this.getAttribute("data-name"));
+                    });
+                }
+            }).catch(function (e) {
+                box.innerHTML = e.message === "NO_GAS_URL" ? noGasError()
+                    : '<div class="error">조회 실패: ' + esc(e.message) + '</div>';
+            });
+        }
+
+        function renderLowStars() {
+            var stars = document.querySelectorAll("#lowBody [data-star]");
+            for (var k = 0; k < stars.length; k++) {
+                var id = stars[k].getAttribute("data-star");
+                stars[k].className = "btn btn-sm btn-star" + (isFav(id) ? " on" : "");
+            }
+        }
+
+        // ===== 초기화 =====
+        function initSido() {
+            var sel = document.getElementById("sidoSelect");
+            var saved = localStorage.getItem(LS_SIDO) || "01";
+            SIDO_LIST.forEach(function (s) {
+                var opt = document.createElement("option");
+                opt.value = s[0];
+                opt.textContent = s[1];
+                if (s[0] === saved) opt.selected = true;
+                sel.appendChild(opt);
+            });
+            sel.onchange = loadLowest;
+        }
+
+        document.getElementById("refreshBtn").onclick = loadLowest;
+
+        function loadAll() {
+            loadFavorites();
+            loadLowest();
+        }
+
+        initSido();
+        renderGasStatus();
+        loadAll(); // 페이지가 열리거나 새로고침될 때마다 실시간 조회
+    </script>
+</body>
+
+</html>
