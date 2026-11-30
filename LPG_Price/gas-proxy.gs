@@ -2,20 +2,28 @@
  * LPG 최저가 찾기 — 오피넷 Open API 프록시 (Google Apps Script)
  *
  * [API 호출 최소화 전략]
- *  - lowest: 구별 개별 호출(N회) → 시도 전체 최저가 1회 호출로 교체
- *  - favs: 충전소별 개별 호출(N회) 유지하되 CacheService(6h)로 중복 절약
- *  - 모든 결과를 PropertiesService에 영구 저장 → API 한도 초과 시 캐시 반환
+ *  - lowest: 시도 전체 최저가 1회 호출
+ *  - favs  : 오피넷에는 "여러 충전소 ID 일괄 조회" API가 없으므로,
+ *            반경 조회(aroundAll.do, 최대 5km) 1회로 근처 즐겨찾기 충전소 가격을 한꺼번에 취득.
+ *            → 즐겨찾기가 모두 반경 5km 안에 있으면 API 1회로 끝.
+ *            좌표를 아직 모르는 충전소만 detailById.do로 1회씩 조회(이후 좌표 저장 → 다음부터 일괄 조회).
+ *  - 모든 결과를 CacheService(6h) + PropertiesService(영구)에 저장 → 한도 초과 시 마지막 저장값 반환
  *
  * [엔드포인트]
  *   GET ?certkey=…&action=ping
  *   GET ?certkey=…&action=lowest&sido=01   → 시도 전체 최저가 (API 1회)
- *   GET ?certkey=…&action=favs&ids=A,B,…  → 즐겨찾기 가격 + 위경도 (캐시 적용)
+ *   GET ?certkey=…&action=favs&ids=A,B,…  → 즐겨찾기 가격 + 위경도 (일괄 조회 + 캐시)
  *   GET ?certkey=…&action=search&name=…   → 충전소 이름 검색
+ *
+ * [응답 공통 플래그]
+ *   quota: true   → 오피넷 API 한도 초과(또는 비정상 응답)로 판단됨
+ *   _cached: true → 마지막 저장값을 반환함
  */
 
-var BASE     = "https://www.opinet.co.kr/api/";
-var PROD_LPG = "K015"; // 자동차용부탄(LPG)
-var KEY      = "";     // doGet에서 설정
+var BASE       = "https://www.opinet.co.kr/api/";
+var PROD_LPG   = "K015"; // 자동차용부탄(LPG)
+var AROUND_MAX = 5000;   // aroundAll.do 최대 반경(m)
+var KEY        = "";     // doGet에서 설정
 
 // ───────────────────────────────────────────────
 // 진입점
@@ -33,14 +41,14 @@ function doGet(e) {
     else if (action === "search") out = getSearch(String(p.name || ""));
     else                          out = err("unknown action: " + action);
   } catch (e2) {
-    out = err(String(e2 && e2.message ? e2.message : e2));
+    out = err(String(e2 && e2.message ? e2.message : e2), isQuota(e2));
   }
   return ContentService
     .createTextOutput(JSON.stringify(out))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function err(msg) { return { error: msg }; }
+function err(msg, quota) { return quota ? { error: msg, quota: true } : { error: msg }; }
 
 // ───────────────────────────────────────────────
 // 오피넷 공통
@@ -51,21 +59,36 @@ function apiUrl(endpoint, params) {
   return BASE + endpoint + "?" + qs.join("&");
 }
 
+function isQuota(e) { return String(e && e.message ? e.message : e).indexOf("API_QUOTA") === 0; }
+
+// 오피넷 응답 → OIL 배열. 한도 초과/비정상 응답이면 "API_QUOTA:" 예외
+function parseResponse(res) {
+  var code = res.getResponseCode();
+  if (code !== 200) throw new Error("API_QUOTA: HTTP " + code);
+  return parseOil(res.getContentText());
+}
+
 function parseOil(text) {
-  try {
-    var data = JSON.parse(text);
-    // 오피넷 한도 초과 시 {"RESULT":{"OIL":null}} 또는 {"error":"…"} 형태
-    if (data && data.error) throw new Error("API_QUOTA: " + data.error);
-    var oil = data && data.RESULT && data.RESULT.OIL;
-    if (!oil) return [];
-    return Array.isArray(oil) ? oil : [oil];
-  } catch (e) {
-    if (String(e.message).indexOf("API_QUOTA") === 0) throw e;
-    return [];
+  var data;
+  try { data = JSON.parse(text); }
+  catch (e) { throw new Error("API_QUOTA: 비정상 응답 " + String(text || "").slice(0, 80)); }
+  if (!data || data.error || data.ERROR || !data.RESULT) {
+    throw new Error("API_QUOTA: " + ((data && (data.error || data.ERROR)) || "RESULT 없음"));
   }
+  var oil = data.RESULT.OIL;
+  if (!oil) return [];
+  return Array.isArray(oil) ? oil : [oil];
+}
+
+function fetchOil(endpoint, params) {
+  return parseResponse(UrlFetchApp.fetch(apiUrl(endpoint, params), { muteHttpExceptions: true }));
 }
 
 function brandOf(r) { return r.POLL_DIV_CO || r.POLL_DIV_CD || ""; }
+function addrOf(r)  { return r.NEW_ADR || r.VAN_ADR || ""; }
+// 오피넷 좌표 필드는 GIS_X_COOR / GIS_Y_COOR (KATEC)
+function gx(r) { return Number(r.GIS_X_COOR || r.GIS_X) || 0; }
+function gy(r) { return Number(r.GIS_Y_COOR || r.GIS_Y) || 0; }
 
 // ───────────────────────────────────────────────
 // 캐시/저장소 헬퍼
@@ -82,6 +105,7 @@ function cacheGet(key) {
 
 function cachePut(key, obj) {
   try {
+    obj.savedAt = new Date().toISOString();
     var str = JSON.stringify(obj);
     CacheService.getScriptCache().put(key, str, CACHE_TTL);
     PropertiesService.getScriptProperties().setProperty(key, str); // 영구 백업
@@ -92,52 +116,67 @@ function persistGet(key) {
   var val = PropertiesService.getScriptProperties().getProperty(key);
   if (val) try {
     var obj = JSON.parse(val);
-    obj._cached = true; // 캐시에서 반환됨 표시
+    obj._cached = true; // 저장값에서 반환됨 표시
     return obj;
   } catch(e) {}
   return null;
 }
 
+// 충전소 메타(KATEC 좌표/이름/상표/주소) 영구 저장 — 일괄 반경 조회에 사용
+function metaGetAll(ids) {
+  var props = PropertiesService.getScriptProperties();
+  var out = {};
+  ids.forEach(function(id) {
+    var v = props.getProperty("meta_" + id);
+    if (v) try { out[id] = JSON.parse(v); } catch(e) {}
+  });
+  return out;
+}
+
+function metaPutMany(list) {
+  var obj = {};
+  list.forEach(function(s) {
+    var id = s.UNI_ID;
+    if (!id || !gx(s) || !gy(s)) return;
+    obj["meta_" + id] = JSON.stringify({
+      x: gx(s), y: gy(s), name: s.OS_NM || "", brand: brandOf(s), addr: addrOf(s)
+    });
+  });
+  try { if (Object.keys(obj).length) PropertiesService.getScriptProperties().setProperties(obj, false); } catch(e) {}
+}
+
 // ───────────────────────────────────────────────
-// action=lowest : 시도 전체 최저가 — API 최소 1회
+// action=lowest : 시도 전체 최저가 — API 1회
 // ───────────────────────────────────────────────
 function getLowest(sido) {
   var cacheKey = "lowest_" + sido;
 
-  // 1) 캐시 우선
   var cached = cacheGet(cacheKey);
   if (cached) return cached;
 
-  // 2) 시도 전체 lowTop10 — 1회 API 호출로 모든 충전소 최저가 취득
-  //    cnt=1000 으로 최대한 많이 받은 뒤 구별로 그루핑
   var oil;
   try {
-    var res = UrlFetchApp.fetch(
-      apiUrl("lowTop10.do", { prodcd: PROD_LPG, area: sido, cnt: 1000 }),
-      { muteHttpExceptions: true }
-    );
-    oil = parseOil(res.getContentText());
+    oil = fetchOil("lowTop10.do", { prodcd: PROD_LPG, area: sido, cnt: 1000 });
   } catch(e) {
-    // API 한도 초과
-    if (String(e.message).indexOf("API_QUOTA") === 0) {
-      var fb = persistGet(cacheKey);
-      if (fb) return fb;
-    }
-    return err("구별 최저가 조회 실패: " + e.message);
+    var fb = persistGet(cacheKey);
+    if (fb) { fb.quota = isQuota(e); return fb; }
+    return err("구별 최저가 조회 실패: " + e.message, isQuota(e));
   }
 
   if (!oil.length) {
     var fb2 = persistGet(cacheKey);
-    if (fb2) return fb2;
-    return err("조회 결과가 없습니다. 오피넷 인증키를 확인하세요.");
+    if (fb2) { fb2.quota = true; return fb2; }
+    return err("조회 결과가 없습니다. 오피넷 인증키 또는 API 한도를 확인하세요.", true);
   }
 
+  metaPutMany(oil);
+
   // 구별 최저가 그루핑 (AREA_CD 기준)
-  var areaMap = {}; // { AREA_CD: { areaCd, areaNm, station } }
+  var areaMap = {};
   oil.forEach(function(s) {
     var cd = s.AREA_CD || "";
     if (!areaMap[cd] || Number(s.PRICE) < areaMap[cd].station.price) {
-      var coords = katecToWgs84(s.GIS_X, s.GIS_Y);
+      var coords = katecToWgs84(gx(s), gy(s));
       areaMap[cd] = {
         areaCd: cd,
         areaNm: s.AREA_NM || cd,
@@ -146,7 +185,7 @@ function getLowest(sido) {
           name: s.OS_NM || "",
           brand: brandOf(s),
           price: Number(s.PRICE) || 0,
-          addr: s.NEW_ADR || s.VAN_ADR || "",
+          addr: addrOf(s),
           lat: coords ? coords.lat : null,
           lng: coords ? coords.lng : null
         }
@@ -164,89 +203,133 @@ function getLowest(sido) {
 }
 
 // ───────────────────────────────────────────────
-// action=favs : 즐겨찾기 가격 + 위경도 (캐시 적용)
+// action=favs : 즐겨찾기 가격 + 위경도 — 일괄 조회
 // ───────────────────────────────────────────────
+
+// 좌표를 아는 충전소들을 반경 5km 그룹으로 묶음 → 그룹당 aroundAll 1회
+function clusterIds(ids, metas) {
+  var left = ids.slice(), groups = [];
+  var R = AROUND_MAX - 100; // 경계 여유
+  while (left.length) {
+    var seed = metas[left[0]];
+    var g = { x: seed.x, y: seed.y, ids: [] }, rest = [];
+    left.forEach(function(id) {
+      var m = metas[id];
+      var d = Math.sqrt(Math.pow(m.x - seed.x, 2) + Math.pow(m.y - seed.y, 2));
+      if (d <= R) g.ids.push(id); else rest.push(id);
+    });
+    groups.push(g);
+    left = rest;
+  }
+  return groups;
+}
+
+function makeRow(id, s, meta, price, tradeDt) {
+  meta = meta || {};
+  var x = gx(s) || meta.x, y = gy(s) || meta.y;
+  var coords = katecToWgs84(x, y);
+  return {
+    id: id,
+    name: s.OS_NM || meta.name || "",
+    brand: brandOf(s) || meta.brand || "",
+    price: price,
+    tradeDt: tradeDt || "",
+    addr: addrOf(s) || meta.addr || "",
+    lat: coords ? coords.lat : null,
+    lng: coords ? coords.lng : null,
+    error: price > 0 ? null : "LPG 가격 정보 없음"
+  };
+}
+
 function getFavs(idsCsv) {
   var ids = idsCsv.split(",").map(function(s) { return s.trim(); }).filter(String);
   if (!ids.length) return { rows: [] };
   if (ids.length > 30) ids = ids.slice(0, 30);
 
-  var rows = [];
-  var toFetch = []; // 캐시 미스된 ID만 실제 API 호출
-
-  // 캐시 확인
+  var rowMap = {}, toFetch = [];
   ids.forEach(function(id) {
     var c = cacheGet("fav_" + id);
-    if (c) rows.push(c);
-    else toFetch.push(id);
+    if (c) rowMap[id] = c; else toFetch.push(id);
   });
 
-  // 캐시 미스 ID만 병렬 호출
-  if (toFetch.length) {
-    var reqs = toFetch.map(function(id) {
-      return { url: apiUrl("detailById.do", { id: id }), muteHttpExceptions: true };
-    });
+  var apiCalls = 0, quota = false, anyFallback = false;
 
-    var responses;
+  if (toFetch.length) {
+    var metas = metaGetAll(toFetch);
+    var withGeo = toFetch.filter(function(id) { return metas[id] && metas[id].x && metas[id].y; });
+    var fresh = {};
+
     try {
-      responses = UrlFetchApp.fetchAll(reqs);
-    } catch(e) {
-      // 네트워크 오류 — 가능한 것만 fallback
-      toFetch.forEach(function(id) {
-        var fb = persistGet("fav_" + id);
-        rows.push(fb || { id: id, error: "조회 실패" });
+      // 1) 반경 일괄 조회 — 그룹당 API 1회
+      clusterIds(withGeo, metas).forEach(function(g) {
+        apiCalls++;
+        var want = {};
+        g.ids.forEach(function(id) { want[id] = true; });
+        var oil = fetchOil("aroundAll.do", {
+          x: Math.round(g.x), y: Math.round(g.y), radius: AROUND_MAX, prodcd: PROD_LPG, sort: 1
+        });
+        oil.forEach(function(s) {
+          if (want[s.UNI_ID]) fresh[s.UNI_ID] = makeRow(s.UNI_ID, s, metas[s.UNI_ID], Number(s.PRICE) || 0, "");
+        });
       });
-      return buildFavsResult(rows, ids, true);
+
+      // 2) 좌표를 모르거나 반경 조회에서 빠진 충전소만 상세 조회 (최초 1회, 이후 좌표 저장)
+      var rest = toFetch.filter(function(id) { return !fresh[id]; });
+      if (rest.length) {
+        apiCalls += rest.length;
+        var responses = UrlFetchApp.fetchAll(rest.map(function(id) {
+          return { url: apiUrl("detailById.do", { id: id }), muteHttpExceptions: true };
+        }));
+        var details = [];
+        rest.forEach(function(id, i) {
+          var oil;
+          try { oil = parseResponse(responses[i]); }
+          catch(e2) { if (isQuota(e2)) quota = true; return; }
+          var s = oil[0];
+          if (!s) return;
+          details.push(s);
+          var price = 0, tradeDt = "";
+          var prices = s.OIL_PRICE ? (Array.isArray(s.OIL_PRICE) ? s.OIL_PRICE : [s.OIL_PRICE]) : [];
+          for (var j = 0; j < prices.length; j++) {
+            if (prices[j].PRODCD === PROD_LPG) {
+              price = Number(prices[j].PRICE) || 0;
+              tradeDt = String(prices[j].TRADE_DT || "");
+              break;
+            }
+          }
+          fresh[id] = makeRow(id, s, metas[id], price, tradeDt);
+        });
+        metaPutMany(details);
+      }
+    } catch(e) {
+      if (isQuota(e)) quota = true;
     }
 
-    toFetch.forEach(function(id, i) {
-      var text = responses[i].getContentText();
-      var oil;
-      try { oil = parseOil(text); } catch(e2) {
-        // API 한도 초과 → 영구 저장값 사용
-        var fb = persistGet("fav_" + id);
-        rows.push(fb || { id: id, error: "API 한도 초과 — 마지막 저장값 없음", _cached: true });
+    // 3) 새 값 저장, 실패한 건 마지막 저장값으로 대체
+    toFetch.forEach(function(id) {
+      if (fresh[id]) {
+        cachePut("fav_" + id, fresh[id]);
+        rowMap[id] = fresh[id];
         return;
       }
-
-      var s = oil[0];
-      if (!s) { rows.push({ id: id, error: "조회 실패 (코드 확인)" }); return; }
-
-      var price = 0, tradeDt = "";
-      var prices = s.OIL_PRICE ? (Array.isArray(s.OIL_PRICE) ? s.OIL_PRICE : [s.OIL_PRICE]) : [];
-      for (var j = 0; j < prices.length; j++) {
-        if (prices[j].PRODCD === PROD_LPG) {
-          price = Number(prices[j].PRICE) || 0;
-          tradeDt = String(prices[j].TRADE_DT || "");
-          break;
-        }
-      }
-      var coords = katecToWgs84(s.GIS_X, s.GIS_Y);
-      var row = {
-        id: id, name: s.OS_NM || "", brand: brandOf(s),
-        price: price, tradeDt: tradeDt,
-        addr: s.NEW_ADR || s.VAN_ADR || "",
-        lat: coords ? coords.lat : null,
-        lng: coords ? coords.lng : null,
-        error: price > 0 ? null : "LPG 가격 정보 없음"
+      var fb = persistGet("fav_" + id);
+      if (fb) { rowMap[id] = fb; anyFallback = true; return; }
+      var m = metas[id] || {};
+      rowMap[id] = {
+        id: id, name: m.name || "", brand: m.brand || "", addr: m.addr || "",
+        error: quota ? "API 한도 초과 — 저장된 가격 없음" : "조회 실패 (코드 확인)"
       };
-      cachePut("fav_" + id, row);
-      rows.push(row);
     });
+    // 이미 확인된(좌표 저장된) 충전소까지 전부 비어 있으면 한도 초과로 간주
+    if (withGeo.length && !Object.keys(fresh).length) quota = true;
   }
 
-  return buildFavsResult(rows, ids, false);
-}
-
-function buildFavsResult(rows, ids, wasCached) {
-  // 원래 순서 복원
-  var map = {};
-  rows.forEach(function(r) { map[r.id] = r; });
-  var ordered = ids.map(function(id) { return map[id] || { id: id, error: "결과 없음" }; });
   return {
     updated: new Date().toISOString(),
-    _cached: wasCached,
-    rows: ordered
+    apiCalls: apiCalls,
+    quota: quota,
+    _cached: anyFallback,
+    rows: ids.map(function(id) { return rowMap[id] || { id: id, error: "결과 없음" }; })
   };
 }
 
@@ -256,16 +339,16 @@ function buildFavsResult(rows, ids, wasCached) {
 function getSearch(name) {
   name = String(name || "").trim();
   if (!name) return { rows: [] };
-  var res = UrlFetchApp.fetch(apiUrl("searchByName.do", { osnm: name }), { muteHttpExceptions: true });
   var list;
-  try { list = parseOil(res.getContentText()); } catch(e) { return err("검색 실패: " + e.message); }
+  try { list = fetchOil("searchByName.do", { osnm: name }); }
+  catch(e) { return err("검색 실패: " + e.message, isQuota(e)); }
 
-  var rows = list
-    .filter(function(s) { return s.LPG_YN === "Y" || s.LPG_YN === "C"; })
-    .slice(0, 20)
-    .map(function(s) {
-      return { id: s.UNI_ID, name: s.OS_NM || "", brand: brandOf(s), addr: s.NEW_ADR || s.VAN_ADR || "", lpgYn: s.LPG_YN };
-    });
+  var lpg = list.filter(function(s) { return s.LPG_YN === "Y" || s.LPG_YN === "C"; }).slice(0, 20);
+  metaPutMany(lpg); // 좌표 저장 → 즐겨찾기 추가 시 상세 조회 없이 반경 일괄 조회 가능
+
+  var rows = lpg.map(function(s) {
+    return { id: s.UNI_ID, name: s.OS_NM || "", brand: brandOf(s), addr: addrOf(s), lpgYn: s.LPG_YN };
+  });
   return { updated: new Date().toISOString(), total: list.length, rows: rows };
 }
 
