@@ -1,0 +1,25 @@
+# TaskCalenderAutoMove — Google Tasks → Calendar 일정 자동 이동
+
+## 개요
+Google Tasks `HaveToDo` 목록에서 날짜와 시간 태그(`@ST`/`@ET`)가 확정된 Task를 Google Calendar 일정으로 옮기고 Task를 삭제하는 GAS 자동화.
+상세 규칙·설계·기능 목록·향후 과제는 **[TaskCalenderAutoMove/설계개발Guide.md](../TaskCalenderAutoMove/설계개발Guide.md)** 가 기준 문서입니다.
+
+## 파일 구성
+| 파일 | 역할 |
+|---|---|
+| `src/Code.gs` | GAS 전체 코드 (상단 주석: 설치·사용·설정 Guide, CONFIG) |
+| `src/appsscript.json` | 매니페스트 (Asia/Seoul, Tasks·Calendar 고급 서비스) |
+| `설계개발Guide.md` | 확정 규칙, 누락·중복 방지 설계, 기능 목록, 시험 체크리스트, 향후 과제 |
+
+## 외부 연동
+- Google Tasks API, Google Calendar API (GAS 고급 서비스, 사용자 계정 권한)
+- 처리 기록 Google Sheet (선택, `Code.gs` CONFIG `LOG_SHEET_ID`)
+- 허브 메뉴 미등록 (웹 페이지 없음)
+
+## 주요 개발 내역
+- 2026-12-03: 설계 확정 및 1차 개발 (브랜치 `TaskCalendarAutoMove`, 시험 후 main 병합 예정)
+
+## 남은 과제
+- 실제 계정 설치·시험 (Guide 7장 체크리스트)
+- 허브 메뉴 등록/웹 페이지 — 사용자가 써 보고 필요 시 요청 예정
+- 반복 일정, 종일 일정, 빈 시간 추천 등 (Guide 8장)
