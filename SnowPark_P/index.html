@@ -60,6 +60,9 @@
 
         .loading { color: #94a3b8; font-size: 0.9em; padding: 20px 0; text-align: center; }
         .error { color: #f87171; font-size: 0.85em; padding: 14px 0; text-align: center; }
+        .webcam-all { max-width: 1000px; margin: 0 auto 14px; text-align: right; }
+        .webcam-all a { display: inline-block; color: #fff; text-decoration: none; font-weight: 700; font-size: 0.92em; padding: 8px 14px; border-radius: 10px; background: linear-gradient(135deg, var(--green), #0ea5e9); transition: 0.2s; }
+        .webcam-all a:hover { opacity: 0.88; transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0,0,0,.3); }
         .footer { text-align: center; margin-top: 40px; color: #64748b; font-size: 0.9em; }
     </style>
 </head>
@@ -72,6 +75,8 @@
     <script src="../common/menu.js"></script>
     <h1>❄️ 스키장 날씨 / 웹캠</h1>
     <p class="subtitle">오늘부터 이번 주 일요일까지 날짜별 예보 (주말 강조) · 날짜를 클릭하면 상세 날씨를 새 창으로 봅니다</p>
+
+    <div class="webcam-all"><a href="https://ski-cctv.vercel.app/" target="_blank" rel="noopener">📹 X6시즌권 스키장 웹캠 몰아보기</a></div>
 
     <div class="container" id="cards"></div>
 
