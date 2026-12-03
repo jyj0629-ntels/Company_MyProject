@@ -201,6 +201,41 @@
       font-weight: 600;
     }
 
+    /* 틀고정: 구분·타입·종목명 3열 (가로 스크롤 시 왼쪽에 고정) */
+    .stickCol {
+      position: sticky;
+      z-index: 1;
+      background: #1f1c4a;
+    }
+
+    td.tdCategory.stickCol {
+      background: #26235a;
+    }
+
+    thead th.stickCol {
+      z-index: 3;
+      background: #312e81;
+    }
+
+    tbody tr.repeatHeaderRow th.stickCol {
+      background: #2e2b72;
+    }
+
+    .stickC0 { left: 0; }
+    .stickC1 { left: var(--stick-left-1, 0px); }
+    .stickC2 {
+      left: var(--stick-left-2, 0px);
+      box-shadow: inset -1px 0 rgba(255, 255, 255, .25), 4px 0 6px -2px rgba(0, 0, 0, .45);
+    }
+
+    @media (max-width: 768px) {
+      td.tdName {
+        max-width: 140px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+
     .catNavLink {
       color: #c4b5fd;
       cursor: pointer;
@@ -2227,6 +2262,10 @@
             th.textContent = header.label;
           }
 
+          if (i < 3) {
+            th.className = (th.className ? th.className + " " : "") + "stickCol stickC" + i;
+          }
+
           row.appendChild(th);
         }
 
@@ -2267,7 +2306,7 @@
 
         if (idx === 0 || __ROWS[idx - 1].category !== cat) {
           var tdCat = document.createElement("td");
-          tdCat.className = "tdCategory";
+          tdCat.className = "tdCategory stickCol stickC0";
 
           var spanCat = document.createElement("span");
           spanCat.className = "catNavLink";
@@ -2285,7 +2324,7 @@
         }
 
         var tdType = document.createElement("td");
-        tdType.className = "tdCenter";
+        tdType.className = "tdCenter stickCol stickC1";
 
         var typeLabel = document.createElement("span");
         typeLabel.id = getCellId("typeLabel", k);
@@ -2319,7 +2358,7 @@
         tr.appendChild(tdType);
 
         var tdName = document.createElement("td");
-        tdName.className = "tdName";
+        tdName.className = "tdName stickCol stickC2";
 
         if (!isAllView) {
           var nameLink = document.createElement("span");
@@ -2480,11 +2519,26 @@
 
       table.appendChild(tbody);
       area.appendChild(table);
+      applyStickyOffsets();
 
       updateTotalsRow(headers.length);
 
       fetchPricesConcurrently(__ROWS, token, headers.length);
     }
+
+    // 틀고정 열(타입·종목명)의 left 위치를 실제 열 너비로 계산
+    function applyStickyOffsets() {
+      var table = document.querySelector("#tableArea table");
+      if (!table || !table.tHead || !table.tHead.rows.length) return;
+      var ths = table.tHead.rows[0].cells;
+      if (ths.length < 3) return;
+      var base = ths[0].getBoundingClientRect().left;
+      table.style.setProperty("--stick-left-1", (ths[1].getBoundingClientRect().left - base) + "px");
+      table.style.setProperty("--stick-left-2", (ths[2].getBoundingClientRect().left - base) + "px");
+    }
+
+    window.addEventListener("resize", applyStickyOffsets);
+    window.addEventListener("load", applyStickyOffsets);
 
     function render() {
       RENDER_TOKEN++;
