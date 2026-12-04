@@ -201,38 +201,33 @@
       font-weight: 600;
     }
 
-    /* 틀고정: 구분·타입·종목명 3열 (가로 스크롤 시 왼쪽에 고정) */
-    .stickCol {
-      position: sticky;
-      z-index: 1;
-      background: #1f1c4a;
-    }
+    /* 틀고정: 구분·타입·종목명 3열 (가로 스크롤 시 왼쪽에 고정)
+       PC(폭 769px 이상)에서만 적용. 휴대폰은 고정 열이 화면을 다 차지하므로 일반 표로 표시 */
+    @media (min-width: 769px) {
+      .stickCol {
+        position: sticky;
+        z-index: 1;
+        background: #1f1c4a;
+      }
 
-    td.tdCategory.stickCol {
-      background: #26235a;
-    }
+      td.tdCategory.stickCol {
+        background: #26235a;
+      }
 
-    thead th.stickCol {
-      z-index: 3;
-      background: #312e81;
-    }
+      thead th.stickCol {
+        z-index: 3;
+        background: #312e81;
+      }
 
-    tbody tr.repeatHeaderRow th.stickCol {
-      background: #2e2b72;
-    }
+      tbody tr.repeatHeaderRow th.stickCol {
+        background: #2e2b72;
+      }
 
-    .stickC0 { left: 0; }
-    .stickC1 { left: var(--stick-left-1, 0px); }
-    .stickC2 {
-      left: var(--stick-left-2, 0px);
-      box-shadow: inset -1px 0 rgba(255, 255, 255, .25), 4px 0 6px -2px rgba(0, 0, 0, .45);
-    }
-
-    @media (max-width: 768px) {
-      td.tdName {
-        max-width: 140px;
-        overflow: hidden;
-        text-overflow: ellipsis;
+      .stickC0 { left: 0; }
+      .stickC1 { left: var(--stick-left-1, 0px); }
+      .stickC2 {
+        left: var(--stick-left-2, 0px);
+        box-shadow: inset -1px 0 rgba(255, 255, 255, .25), 4px 0 6px -2px rgba(0, 0, 0, .45);
       }
     }
 
