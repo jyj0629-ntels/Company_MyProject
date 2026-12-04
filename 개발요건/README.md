@@ -29,7 +29,7 @@ Mr.Music 프로젝트 허브(`Company_MyProject`)의 개발 요건, 기능별 �
 |---|---|---|---|
 | ETF | `ETF_Stock_P` | ETF/주식 보유 현황·수익률 대시보드 | [ETF_Stock_P.md](ETF_Stock_P.md) |
 | SnowPark | `SnowPark_P` | 스키장 날씨·웹캠 | [SnowPark_P.md](SnowPark_P.md) |
-| LPG | `LPG_Price` | 오피넷 LPG 최저가·즐겨찾기 충전소 | [LPG_Price.md](LPG_Price.md) |
+| LPG | `LPG_Price` | 경로(출발→충전소→도착) 기준 LPG 최저 총비용 충전소 (v1 구별 최저가는 `index_v1.html`) | [LPG_Price.md](LPG_Price.md) |
 | 항공권 | `AirTicket_P` | 항공권 사이트 통합 조회 | [AirTicket_P.md](AirTicket_P.md) |
 | 자유수영 | `Swiming` | 지역별 자유수영 주간 타임라인 | [Swiming.md](Swiming.md) |
 | 최저가 | `PriceTracking` | 식재료 네이버 최저가 자동 수집 | [PriceTracking.md](PriceTracking.md) |

@@ -14,6 +14,21 @@
  *   GET ?certkey=…&action=lowest&sido=01   → 시도 전체 최저가 (API 1회)
  *   GET ?certkey=…&action=favs&ids=A,B,…  → 즐겨찾기 가격 + 위경도 (일괄 조회 + 캐시)
  *   GET ?certkey=…&action=search&name=…   → 충전소 이름 검색
+ *   GET ?certkey=…&action=corridor&sidos=02,03&pts=x,y;x,y
+ *        → [v2] 경로 주변 충전소 (시도별 최저가 + 경로 지점별 반경 5km). 좌표는 KATEC 그대로 반환,
+ *          브라우저가 WGS84로 변환. 지점 결과는 2km 격자 단위로 6시간 캐시.
+ *          (즐겨찾기·집 근처 고정 충전소 위치도 pts에 함께 넣어 가격을 받음)
+ *   GET ?certkey=…&action=resolve&names=A,B&ids=X,Y
+ *        → [v2] 충전소 이름(정확히 일치 우선)·ID → {id,name,brand,addr,x,y(KATEC),price?}
+ *          ID는 저장된 좌표(meta_)가 있으면 API 0건, 없으면 detailById 1건. 이름은 searchByName 1건.
+ *   GET  ?certkey=…&action=prefs_get                 → [v2] 공용 저장값 전체 (오피넷 API 0건)
+ *   POST {certkey, action:"prefs_set", key, value}   → [v2] 공용 저장값 1개 저장 (오피넷 API 0건)
+ *        key: favs(⭐내 충전소) / places(자주 가는 곳) / settings(연비 등) / home(🏠 고정 충전소 위치)
+ *        → PC·휴대폰 등 어느 기기에서 열어도 같은 목록 사용 (Script Properties, 9KB 단위로 나눠 저장)
+ *
+ * [일일 호출 상한 — v2]
+ *   실제 오피넷 호출 수를 날짜별로 세어(quota_YYYYMMDD) DAILY_LIMIT 이상이면 호출하지 않고
+ *   캐시/저장값만 반환. 모든 응답에 quotaUsed / quotaLimit 포함.
  *
  * [응답 공통 플래그]
  *   quota: true   → 오피넷 API 한도 초과(또는 비정상 응답)로 판단됨
@@ -24,6 +39,8 @@ var BASE       = "https://www.opinet.co.kr/api/";
 var PROD_LPG   = "K015"; // 자동차용부탄(LPG)
 var AROUND_MAX = 5000;   // aroundAll.do 최대 반경(m)
 var KEY        = "";     // doGet에서 설정
+var DAILY_LIMIT = 280;   // 오피넷 1일 한도(300) 보호용 상한
+var CALLS       = 0;     // 이번 요청에서 실제 호출한 오피넷 API 수
 
 // ───────────────────────────────────────────────
 // 진입점
@@ -39,13 +56,35 @@ function doGet(e) {
     else if (action === "lowest") out = getLowest(String(p.sido || "01"));
     else if (action === "favs")   out = getFavs(String(p.ids || ""));
     else if (action === "search") out = getSearch(String(p.name || ""));
+    else if (action === "corridor") out = getCorridor(String(p.sidos || ""), String(p.pts || ""));
+    else if (action === "resolve")  out = getResolve(String(p.names || ""), String(p.ids || ""));
+    else if (action === "prefs_get") out = prefsGetAll();
     else                          out = err("unknown action: " + action);
   } catch (e2) {
     out = err(String(e2 && e2.message ? e2.message : e2), isQuota(e2));
   }
+  try {
+    if (CALLS) quotaAdd(CALLS);
+    out.quotaUsed = quotaUsed();
+    out.quotaLimit = DAILY_LIMIT;
+  } catch (e3) {}
   return ContentService
     .createTextOutput(JSON.stringify(out))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+// POST: 공용 저장값 저장 (본문은 text/plain JSON — 브라우저 CORS 사전요청 회피)
+function doPost(e) {
+  var out;
+  try {
+    var body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    if (!body.certkey) out = err("인증키(certkey)가 없습니다.");
+    else if (body.action === "prefs_set") out = prefsSet(String(body.key || ""), body.value);
+    else out = err("unknown action: " + body.action);
+  } catch (e2) {
+    out = err(String(e2 && e2.message ? e2.message : e2));
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
 function err(msg, quota) { return quota ? { error: msg, quota: true } : { error: msg }; }
@@ -81,7 +120,25 @@ function parseOil(text) {
 }
 
 function fetchOil(endpoint, params) {
+  quotaGuard(1);
+  CALLS++;
   return parseResponse(UrlFetchApp.fetch(apiUrl(endpoint, params), { muteHttpExceptions: true }));
+}
+
+// ───────────────────────────────────────────────
+// 일일 호출 수 (한국 날짜 기준)
+// ───────────────────────────────────────────────
+function quotaKey() { return "quota_" + Utilities.formatDate(new Date(), "Asia/Seoul", "yyyyMMdd"); }
+function quotaUsed() { return Number(PropertiesService.getScriptProperties().getProperty(quotaKey()) || 0); }
+function quotaAdd(n) {
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty(quotaKey(), String(quotaUsed() + n));
+}
+// n건을 더 호출하면 상한을 넘는지 확인 → 넘으면 API_QUOTA 예외 (호출하지 않음)
+function quotaGuard(n) {
+  if (quotaUsed() + CALLS + n > DAILY_LIMIT) {
+    throw new Error("API_QUOTA: 일일 호출 상한(" + DAILY_LIMIT + "건) 도달");
+  }
 }
 
 function brandOf(r) { return r.POLL_DIV_CO || r.POLL_DIV_CD || ""; }
@@ -276,6 +333,8 @@ function getFavs(idsCsv) {
       // 2) 좌표를 모르거나 반경 조회에서 빠진 충전소만 상세 조회 (최초 1회, 이후 좌표 저장)
       var rest = toFetch.filter(function(id) { return !fresh[id]; });
       if (rest.length) {
+        quotaGuard(rest.length);
+        CALLS += rest.length;
         apiCalls += rest.length;
         var responses = UrlFetchApp.fetchAll(rest.map(function(id) {
           return { url: apiUrl("detailById.do", { id: id }), muteHttpExceptions: true };
@@ -347,9 +406,174 @@ function getSearch(name) {
   metaPutMany(lpg); // 좌표 저장 → 즐겨찾기 추가 시 상세 조회 없이 반경 일괄 조회 가능
 
   var rows = lpg.map(function(s) {
-    return { id: s.UNI_ID, name: s.OS_NM || "", brand: brandOf(s), addr: addrOf(s), lpgYn: s.LPG_YN };
+    return { id: s.UNI_ID, name: s.OS_NM || "", brand: brandOf(s), addr: addrOf(s), lpgYn: s.LPG_YN,
+             x: Math.round(gx(s)), y: Math.round(gy(s)) };
   });
   return { updated: new Date().toISOString(), total: list.length, rows: rows };
+}
+
+// ───────────────────────────────────────────────
+// action=corridor : [v2] 경로 주변 충전소
+//   sidos : 경로가 지나는(근처) 시도코드 CSV → 시도별 최저가 목록 (6h 캐시 + 영구 저장)
+//   pts   : 경로 위 지점 KATEC 좌표 "x,y;x,y" → 지점마다 반경 5km 조회 (2km 격자, 6h 캐시)
+//   반환 좌표는 KATEC(x,y). 브라우저에서 proj4로 WGS84 변환(데이텀 보정 포함).
+// ───────────────────────────────────────────────
+var GRID_M = 2000;
+
+function slimStation(s) {
+  return { id: s.UNI_ID, name: s.OS_NM || "", brand: brandOf(s), addr: addrOf(s),
+           price: Number(s.PRICE) || 0, x: Math.round(gx(s)), y: Math.round(gy(s)) };
+}
+
+function getCorridor(sidosCsv, ptsStr) {
+  var sidos = sidosCsv.split(",").map(function (v) { return v.trim(); }).filter(String).slice(0, 10);
+  var pts = ptsStr.split(";").map(function (v) {
+    var a = v.split(",");
+    return { x: Number(a[0]), y: Number(a[1]) };
+  }).filter(function (p) { return p.x > 0 && p.y > 0; }).slice(0, 60);
+
+  var map = {}, apiCalls = 0, cacheHits = 0, quota = false, stale = false, failed = 0;
+  function add(list, src) {
+    (list || []).forEach(function (st) {
+      if (!st.id || !(st.price > 0) || !st.x || !st.y) return;
+      if (!map[st.id]) { st.src = src; map[st.id] = st; }
+    });
+  }
+
+  // 1) 시도별 최저가
+  sidos.forEach(function (sd) {
+    var key = "ctop_" + sd;
+    var c = cacheGet(key);
+    if (c) { cacheHits++; add(c.rows, "sido"); return; }
+    try {
+      var oil = fetchOil("lowTop10.do", { prodcd: PROD_LPG, area: sd, cnt: 1000 });
+      apiCalls++;
+      var rows = oil.map(slimStation).filter(function (r) { return r.price > 0 && r.x && r.y; })
+        .sort(function (a, b) { return a.price - b.price; }).slice(0, 150);
+      cachePut(key, { rows: rows });
+      add(rows, "sido");
+    } catch (e) {
+      if (isQuota(e)) quota = true;
+      var fb = persistGet(key);
+      if (fb) { stale = true; add(fb.rows, "sido"); } else failed++;
+    }
+  });
+
+  // 2) 경로 지점별 반경 5km (2km 격자로 묶어 캐시 재사용)
+  var cache = CacheService.getScriptCache(), seen = {};
+  pts.forEach(function (p) {
+    var gxk = Math.round(p.x / GRID_M), gyk = Math.round(p.y / GRID_M);
+    var key = "car_" + gxk + "_" + gyk;
+    if (seen[key]) return;
+    seen[key] = true;
+    var v = cache.get(key);
+    if (v) { try { cacheHits++; add(JSON.parse(v), "around"); return; } catch (e0) {} }
+    try {
+      var oil = fetchOil("aroundAll.do", { x: gxk * GRID_M, y: gyk * GRID_M, radius: AROUND_MAX, prodcd: PROD_LPG, sort: 1 });
+      apiCalls++;
+      var rows = oil.map(slimStation).filter(function (r) { return r.price > 0 && r.x && r.y; });
+      try { cache.put(key, JSON.stringify(rows), CACHE_TTL); } catch (e1) {}
+      add(rows, "around");
+    } catch (e) {
+      if (isQuota(e)) quota = true; else failed++;
+    }
+  });
+
+  var stations = Object.keys(map).map(function (k) { return map[k]; });
+  return {
+    updated: new Date().toISOString(),
+    apiCalls: apiCalls, cacheHits: cacheHits,
+    quota: quota, _cached: stale, failed: failed,
+    stations: stations
+  };
+}
+
+// ───────────────────────────────────────────────
+// [v2] 공용 저장 (기기·브라우저 공통) — Script Properties
+//   값 1개가 9KB를 넘을 수 있어 8,000자 단위로 나눠 저장: pref_<key>_n(조각 수), pref_<key>_0..
+// ───────────────────────────────────────────────
+var PREF_KEYS = ["favs", "places", "settings", "home"];
+var PREF_CHUNK = 8000;
+
+function prefsGetAll() {
+  var props = PropertiesService.getScriptProperties();
+  var prefs = {}, updated = {};
+  PREF_KEYS.forEach(function (k) {
+    var n = Number(props.getProperty("pref_" + k + "_n") || 0);
+    if (!n) return;
+    var str = "";
+    for (var i = 0; i < n; i++) str += props.getProperty("pref_" + k + "_" + i) || "";
+    try { prefs[k] = JSON.parse(str); } catch (e) {}
+    updated[k] = props.getProperty("pref_" + k + "_at") || "";
+  });
+  return { prefs: prefs, updated: updated };
+}
+
+function prefsSet(key, value) {
+  if (PREF_KEYS.indexOf(key) < 0) return err("저장할 수 없는 항목: " + key);
+  var str = JSON.stringify(value == null ? null : value);
+  if (str.length > PREF_CHUNK * 20) return err("저장값이 너무 큽니다 (" + str.length + "자)");
+  var lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var oldN = Number(props.getProperty("pref_" + key + "_n") || 0);
+    var obj = {}, n = Math.max(1, Math.ceil(str.length / PREF_CHUNK));
+    for (var i = 0; i < n; i++) obj["pref_" + key + "_" + i] = str.substr(i * PREF_CHUNK, PREF_CHUNK);
+    obj["pref_" + key + "_n"] = String(n);
+    var at = new Date().toISOString();
+    obj["pref_" + key + "_at"] = at;
+    props.setProperties(obj, false);
+    for (var j = n; j < oldN; j++) props.deleteProperty("pref_" + key + "_" + j);
+    return { ok: true, key: key, updated: at };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ───────────────────────────────────────────────
+// action=resolve : [v2] 충전소 이름·ID → 좌표(KATEC)
+// ───────────────────────────────────────────────
+function getResolve(namesCsv, idsCsv) {
+  var names = namesCsv.split(",").map(function (v) { return v.trim(); }).filter(String).slice(0, 10);
+  var ids = idsCsv.split(",").map(function (v) { return v.trim(); }).filter(String).slice(0, 30);
+  var rows = [], missing = [], quota = false;
+
+  names.forEach(function (nm) {
+    var key = "rsn_" + nm;
+    var c = cacheGet(key) || persistGet(key);
+    if (c && c.row) { rows.push(c.row); return; }
+    try {
+      var list = fetchOil("searchByName.do", { osnm: nm }).filter(function (s) { return s.LPG_YN === "Y" || s.LPG_YN === "C"; });
+      metaPutMany(list);
+      var exact = list.filter(function (s) { return (s.OS_NM || "").replace(/\s/g, "") === nm.replace(/\s/g, ""); });
+      var s = exact[0] || list[0];
+      if (!s) { missing.push(nm); return; }
+      var row = slimStation(s); row.query = nm;
+      cachePut(key, { row: row });
+      rows.push(row);
+    } catch (e) { if (isQuota(e)) quota = true; missing.push(nm); }
+  });
+
+  var metas = metaGetAll(ids), need = [];
+  ids.forEach(function (id) {
+    var m = metas[id];
+    if (m && m.x && m.y) rows.push({ id: id, name: m.name, brand: m.brand, addr: m.addr, price: 0, x: Math.round(m.x), y: Math.round(m.y) });
+    else need.push(id);
+  });
+  need.forEach(function (id) {
+    try {
+      var s = fetchOil("detailById.do", { id: id })[0];
+      if (!s) { missing.push(id); return; }
+      metaPutMany([s]);
+      var row = slimStation(s);
+      var prices = s.OIL_PRICE ? (Array.isArray(s.OIL_PRICE) ? s.OIL_PRICE : [s.OIL_PRICE]) : [];
+      prices.forEach(function (pp) { if (pp.PRODCD === PROD_LPG) row.price = Number(pp.PRICE) || 0; });
+      rows.push(row);
+    } catch (e) { if (isQuota(e)) quota = true; missing.push(id); }
+  });
+
+  return { updated: new Date().toISOString(), rows: rows, missing: missing, quota: quota };
 }
 
 // ───────────────────────────────────────────────
