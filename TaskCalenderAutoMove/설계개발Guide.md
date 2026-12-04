@@ -107,6 +107,14 @@ Google Tasks API의 Task 항목 중 사용할 수 있는 것은 다음뿐입니�
 | `LOG_SHEET_ID` / `LOG_SHEET_NAME` | `''` / `처리기록` | 처리 기록 시트. ID 비우면 기록 안 함 |
 | `MAX_TASKS_PER_RUN` / `RUN_TIME_BUDGET_MS` | `20` / 4분 | 한 회차 처리 한도 (GAS 1회 실행 6분 제한 대비) |
 | `BACKUP_KEEP_DAYS` | `30` | 처리 장부(원본 백업) 보관 일수 |
+| `USAGE_WARN_MINUTES` | `60` | 오늘 추정 사용량이 이 값(분)을 넘으면 WARN 기록·메일 (하루 1회) |
+| `STARTUP_OVERHEAD_SEC` | `0.5` | 회당 스크립트 시작 준비시간 추정치(초). 코드로 잴 수 없어 추정치로 더함 |
+| `STOP_DETECT_FACTOR` | `3` | 트리거 실행 공백이 (주기 × 이 값)분을 넘으면 재개 시 STOPPED 기록·메일 |
+| `ALERT_EMAIL` | `true` | WARN·STOPPED 때 내 Gmail로 알림 메일 (켜면 최초 실행 시 메일 권한 승인 1회 추가) |
+
+> **현재 운영값 (2026-12-04 사용자 시험 후 설정, `src/Code.gs` 기준)**: `AUDIT_START '10:00'` ~ `AUDIT_END '06:00'`(자정 넘김),
+> `STABLE_MINUTES 1`(Task를 실수로 눌러 수정시각이 바뀌면 5분을 다시 기다려야 하는 불편 때문에 단축), `LOG_SHEET_ID` 설정됨.
+> 위 표의 기본값과 다르므로 코드를 다시 붙여넣을 때 이 값이 유지되는지 확인.
 
 ### 2.6 실행시간 한도 (사용자 질문에 대한 답, 운영 참고)
 - 개인 Google 계정은 **트리거 실행시간 합계가 하루 90분**으로 제한됨 (Tasks API 호출 수 한도 5만 건/일은 여유 큼).
@@ -115,6 +123,26 @@ Google Tasks API의 Task 항목 중 사용할 수 있는 것은 다음뿐입니�
 - 감시 시간대 밖에서도 트리거는 실행되며(바로 종료), 그 짧은 시간도 차감됨.
 - 추정: 처리할 Task가 없을 때 1회 1~2초. 08:00~24:00 + 1분 주기 → 960회 × 2초 ≈ 32분/일.
 - 실제 값은 GAS 편집기 왼쪽 **"실행"** 메뉴에서 회차별 소요시간으로 확인 후 주기를 조정.
+
+### 2.7 하루 90분 한도 감시 (2026-12-04 추가, 사용자 요청: "업무 착오가 없도록 알 수 있어야 함")
+한도를 넘으면 Google이 스크립트를 **아예 실행하지 않고** 트리거를 실패 처리합니다
+(오류: "Service using too much computer time for one day"). 코드가 돌지 않으므로 **넘은 순간을 시트에 기록하는 것은 불가능**합니다.
+그래서 다음 3가지로 사전·사후에 알립니다 (처리기록 시트 + `ALERT_EMAIL` 메일).
+
+| 기록 | 시점 | 내용 |
+|---|---|---|
+| `DAILY` | 날짜가 바뀐 뒤 첫 트리거 실행 | 전날 요약: 트리거 실행 횟수(감시시간대 횟수), 측정 사용 분, **추정 차감 분 / 90분**, 회당 평균 초, 처리 건수, 중단 감지 횟수 |
+| `WARN` | 오늘 추정 사용량 ≥ `USAGE_WARN_MINUTES` | 하루 1회 기록 + 메일. 시간대 축소·주기 증가 권고 |
+| `STOPPED` | 트리거 실행 공백 > 주기 × `STOP_DETECT_FACTOR` | 실행이 **재개될 때** 공백 기간(시작~끝, 분) 기록 + 메일. 한도 초과 또는 Google 장애 추정 |
+
+- 사용량은 Script Properties `USAGE`(오늘 누적), `LAST_TRIGGER_RUN`(마지막 트리거 실행 시각)에 저장.
+- **감시 시간대 밖 실행도 누적**함 (트리거는 시간대 밖에도 실행되어 한도에서 차감되므로).
+- 추정 차감 = 측정 실행시간 + 실행 횟수 × `STARTUP_OVERHEAD_SEC`. 실제 Google 차감량과 오차가 있을 수 있어 경고 기준을 90분보다 낮게(60분) 둠.
+- `setupTrigger` 실행 시 `LAST_TRIGGER_RUN`을 지워 재설치 전 공백을 중단으로 오인하지 않음.
+  단, 트리거가 있는 상태에서 오래 쉬었다가 `auditTasks`를 **수동** 실행하면 STOPPED가 기록될 수 있음 (시험은 `runNow` 사용).
+- 보조 수단(수동 설정 권장): GAS ⏰트리거 메뉴 → `auditTasks` 트리거 편집 → **실패 알림 설정 "즉시 알림"**.
+  한도 초과로 트리거가 실패하면 Google이 즉시 메일 발송. 코드로는 설정할 수 없음.
+- 운영 방법: 며칠간 `DAILY`의 "추정 차감" 값을 보고, 60분 근처면 `AUDIT_START/END` 축소 또는 `INTERVAL_MINUTES` 증가 → (주기 변경 시) `setupTrigger` 재실행.
 
 ---
 
@@ -178,7 +206,8 @@ TaskCalenderAutoMove/
 - 실행 환경: Google Apps Script (사용자 Google 계정, 별도 서버 없음). 웹 페이지 없음 → 허브 메뉴(`common/menu.js`) 미등록.
 - 사용 API: Tasks 고급 서비스(`Tasks.Tasklists.list`, `Tasks.Tasks.list/get/update/remove`),
   Calendar 고급 서비스(`Calendar.CalendarList.list`, `Calendar.Events.insert/get/list/remove`),
-  `LockService`, `PropertiesService`(장부), `SpreadsheetApp`(시트 기록), `ScriptApp`(트리거).
+  `LockService`, `PropertiesService`(장부·사용량), `SpreadsheetApp`(시트 기록), `ScriptApp`(트리거),
+  `MailApp`·`Session`(경고 메일, `ALERT_EMAIL`).
 - 배포: 이 폴더의 파일 내용을 GAS 편집기에 복사·붙여넣기 (clasp 미사용). 설치 절차는 `Code.gs` 상단 주석 참고.
 - 코드 수정 후에는 GAS 편집기에도 다시 붙여넣어야 반영됨.
 
@@ -191,11 +220,14 @@ TaskCalenderAutoMove/
 | `checkSetup` | Task 목록, 캘린더 번호 매핑·중복, 기본 캘린더, 트리거·장부 상태 점검 |
 | `setupTrigger` / `removeTrigger` | 주기 트리거 설치(재설치) / 삭제 |
 | `showLedger` | 처리 장부 내용 로그 출력 |
+| `showUsage` | 오늘 실행시간 사용량 출력 (`checkSetup`에도 포함) |
+| 사용량 내부 | `recordUsage_`(회차별 누적·DAILY·WARN), `checkStopped_`(STOPPED), `sendAlert_`(메일) |
 | 내부(`_`로 끝남) | `processTask_`(1건 처리), `buildPlan_`(태그→계획), `resolveCalendar_`(번호 매핑), `markTaskFailed_`(실패 표시), `writeLedger_`(장부), `logToSheet_`(시트) 등 |
 
 ### 시트 기록 형식 (`처리기록` 시트, 없으면 자동 생성)
 `기록시각 | 결과 | Task 제목 | 원래 날짜 | 캘린더 | 시작 | 종료 | Event ID | Task ID | 메시지 | 원본 내용`
-결과 값: `SUCCESS`, `FAIL`, `ROLLBACK`(처리 중 수정되어 되돌림), `RETRY`(Task 삭제 확인 실패), `ERROR`(예상 못 한 오류)
+결과 값: `SUCCESS`, `FAIL`, `ROLLBACK`(처리 중 수정되어 되돌림), `RETRY`(Task 삭제 확인 실패), `ERROR`(예상 못 한 오류),
+`DAILY`(전날 사용량 요약), `WARN`(사용량 경고), `STOPPED`(실행 공백 감지) — 뒤의 세 가지는 Task 관련 칸이 비어 있고 "메시지" 칸에 내용이 있음
 
 ---
 
@@ -216,7 +248,8 @@ TaskCalenderAutoMove/
 | 11 | 누락·중복 방지 (잠금, 숨은 Task ID, 장부, 재사용·되돌림·재시도) | ✅ 구현 |
 | 12 | Google Sheet 처리 기록 (선택) | ✅ 구현 |
 | 13 | 점검·시험용 함수 (`checkSetup`, `dryRun`, `runNow`, `showLedger`) | ✅ 구현 |
-| 14 | 실제 계정 설치·시험 | ⏳ 사용자 시험 예정 (2026-12-03 기준 미시험) |
+| 14 | 실제 계정 설치·시험 | ✅ 사용자 시험 완료, 정상 동작 확인 (2026-12-04) |
+| 15 | 하루 90분 한도 감시: DAILY 요약·WARN 사전 경고·STOPPED 공백 감지, 시트 기록 + Gmail 알림 (2026-12-04) | ✅ 구현 (사용자 시험 완료) |
 
 ---
 
@@ -233,6 +266,10 @@ TaskCalenderAutoMove/
 9. 중복 방지: 같은 Task로 `runNow` 연속 실행 → 일정 1개만
 10. 시트 기록: `LOG_SHEET_ID` 설정 후 `처리기록` 시트에 SUCCESS/FAIL 행
 11. 트리거: `setupTrigger` 후 "실행" 메뉴에서 회차별 소요시간 확인 → 주기 조정
+12. 사용량: 다음 날 시트에 `DAILY` 행이 생기는지, `showUsage` 값이 "실행" 메뉴의 소요시간 합과 비슷한지
+13. 경고 시험: `USAGE_WARN_MINUTES`를 잠시 `0.1`로 → 트리거 1~2회 후 `WARN` 행·메일 확인 → **원래 값(60)으로 복구**
+14. 중단 시험 (선택): 주기 5분 기준, GAS ⏰트리거 메뉴에서 `auditTasks` 트리거를 직접 삭제 → 15분 이상 기다림 → `runNow`가 아닌 `auditTasks`를 수동 1회 실행 → `STOPPED` 행·메일 확인 → `setupTrigger`로 트리거 재설치
+    (`setupTrigger`는 공백 기록을 지우므로 시험 도중에 쓰면 감지되지 않음)
 
 ---
 
@@ -241,6 +278,7 @@ TaskCalenderAutoMove/
 | 항목 | 내용 | 비고 |
 |---|---|---|
 | 허브 메뉴 등록 / 웹 페이지 | 현재는 GAS 코드만 있어 허브(루트 `index.html`)와 상단 메뉴(`common/menu.js` `MENU`)에 넣지 않음. 필요하면 `TaskCalenderAutoMove/index.html`에 사용법·태그 입력 예시·최근 처리 기록(시트 내용 또는 GAS 웹 앱 조회)을 보여 주는 페이지를 만들고 `MENU`에 추가 | 사용자가 써 보고 필요 시 요청 예정 (2026-12-03). 추가 시 필수1(메뉴·카드 순서), README 기능 목록 표 갱신 |
+| 값이 정상이면 즉시 처리 | 수정 후 대기시간 안이라도 `@CT` 매핑 성공 + `@ST`/`@ET` 형식 정상 + 날짜 계산 오류 없음이면 즉시 처리, 하나라도 어긋나면 기존처럼 대기 후 처리. CONFIG `IMMEDIATE_IF_VALID` 스위치로 켜고 끔. 구현 위치: `audit_`의 대기시간 검사에서 `buildPlan_` 사전 실행 (캘린더 목록 로드를 선별 전으로 이동) | 2026-12-04 제안, 사용자는 우선 `STABLE_MINUTES 1`로 운영. 필요 시 요청 예정 |
 | 반복 일정 | Tasks API가 반복 규칙을 주지 않으므로 `@RP` 같은 태그 정의 필요 | 1차 범위 제외 |
 | 종일 일정 | 현재 `@ST`/`@ET` 필수. 태그 없는 종일 일정 지원 여부 | 1차 범위 제외 |
 | Task 목록 이름 → 캘린더 매핑 | 목록 이름을 캘린더 이름과 같게 만들어 `@CT` 생략 | 논의만 함 |
@@ -253,3 +291,5 @@ TaskCalenderAutoMove/
 | 날짜 | 내용 |
 |---|---|
 | 2026-12-03 | 설계 확정, 1차 개발 (GAS 코드·매니페스트·본 문서), 브랜치 `TaskCalendarAutoMove` |
+| 2026-12-04 | 하루 90분 한도 감시 추가 (DAILY·WARN·STOPPED, 시트 기록 + Gmail 알림, CONFIG 4개 추가) |
+| 2026-12-04 | 사용자 시험 완료 → main 병합. 운영값 기록, "값 정상 시 즉시 처리" 안을 향후 과제로 등록 |

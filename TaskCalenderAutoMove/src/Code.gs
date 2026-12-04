@@ -47,21 +47,38 @@
  *   - 실행 시간 확인: 왼쪽 "실행" 메뉴 → 회차별 소요 시간
  *     (개인 계정은 트리거 실행시간 합계가 하루 90분으로 제한됩니다)
  *
+ *  ------------------------------------------------------------------------
+ *  [하루 90분 한도 감시]  (처리기록 시트 + Gmail 알림)
+ *  ------------------------------------------------------------------------
+ *   한도를 넘으면 Google이 스크립트를 아예 실행하지 않아 "넘은 순간"은 기록할 수 없습니다.
+ *   대신 아래 3가지로 알려 줍니다.
+ *   - DAILY   : 날짜가 바뀐 뒤 첫 실행 때 전날 사용량 요약 1줄
+ *               (실행 횟수, 측정/추정 사용 분, 회당 평균 초, 처리 건수, 중단 감지 횟수)
+ *   - WARN    : 오늘 추정 사용량이 USAGE_WARN_MINUTES(기본 60분)를 넘으면 1회 기록 + 메일
+ *   - STOPPED : 트리거 실행이 (주기 × STOP_DETECT_FACTOR)분 넘게 없었으면, 실행이 재개될 때 기록 + 메일
+ *               (한도 초과로 멈췄다가 다음 날 풀린 경우 등)
+ *   → DAILY 의 "추정 차감" 값을 보고 AUDIT_START/END 를 줄이거나 INTERVAL_MINUTES 를 늘리세요.
+ *   - ALERT_EMAIL: true 이면 처음 실행 시 "메일 보내기" 권한 승인 창이 한 번 더 뜹니다.
+ *   - 추가로 ⏰트리거 메뉴 → auditTasks 트리거 편집 → "실패 알림 설정: 즉시 알림" 을 권장합니다.
+ *     (한도 초과로 트리거가 실패하면 Google이 바로 메일을 보내 줌. 코드로는 설정 불가)
+ *
  *  [실행용 함수 목록]
  *   checkSetup     설정 점검 (Task 목록, 캘린더 번호 매핑, 트리거 상태)
  *   dryRun         변경 없이 처리 예정 내역만 로그 출력 (시간대·대기시간 무시)
  *   runNow         감시 시간대와 무관하게 지금 한 번 실제 처리
  *   setupTrigger   주기 트리거 설치(기존 것 삭제 후 재설치)
  *   removeTrigger  주기 트리거 삭제
- *   auditTasks     트리거가 호출하는 본 함수 (직접 실행해도 됨, 시간대 적용)
+ *   showUsage      오늘 실행시간 사용량 출력
+ *   showLedger     처리 장부(진행 상태·원본 백업) 출력
+ *   auditTasks     트리거가 호출하는 본 함수 (시간대 적용. 사용량에 누적되므로 시험은 runNow 권장)
  * ============================================================================
  */
 
 var CONFIG = {
   // 감시 시간대 (HH:MM). 시작 > 종료 이면 자정을 넘는 범위로 봅니다. 예) 22:00 ~ 02:00
   // 종료에 "24:00" 사용 가능. 시작 = 종료 이면 하루 종일 감시.
-  AUDIT_START: '07:00',
-  AUDIT_END: '24:00',
+  AUDIT_START: '10:00',
+  AUDIT_END: '06:00',
 
   // 감시 주기(분). 1, 5, 10, 15, 30 중 하나만 가능. 변경 후 setupTrigger 재실행 필수.
   INTERVAL_MINUTES: 5,
@@ -73,10 +90,10 @@ var CONFIG = {
   DEFAULT_CALENDAR_NAME: '일반사항',
 
   // 마지막 수정 후 이 시간(분)이 지난 Task만 처리 (입력 중인 Task 보호)
-  STABLE_MINUTES: 5,
+  STABLE_MINUTES: 1,
 
   // 처리 기록용 Google Sheet ID (주소의 /d/ 와 /edit 사이 문자열). 비우면 시트 기록 안 함.
-  LOG_SHEET_ID: '',
+  LOG_SHEET_ID: '1fYRemmiQk8dGbzK-MBWUelurNWvNkhU2DfKIo8Jln2I',
   LOG_SHEET_NAME: '처리기록',
 
   // 한 번 실행에서 처리할 최대 Task 수 / 최대 사용 시간(ms). 남은 것은 다음 회차에 처리.
@@ -85,6 +102,16 @@ var CONFIG = {
 
   // 처리 장부(원본 백업) 보관 일수
   BACKUP_KEEP_DAYS: 30,
+
+  // ---- 실행시간 사용량 감시 (개인 계정 트리거 실행시간 한도: 하루 90분) ----
+  // 오늘 추정 사용량이 이 값(분)을 넘으면 시트에 WARN 기록 (하루 1회)
+  USAGE_WARN_MINUTES: 60,
+  // 회당 스크립트 시작 준비시간 추정치(초). 코드가 잴 수 없는 부분이라 추정치로 더함.
+  STARTUP_OVERHEAD_SEC: 0.5,
+  // 마지막 트리거 실행 후 (주기 × 이 값)분 넘게 실행이 없으면 재개 시 STOPPED 기록
+  STOP_DETECT_FACTOR: 3,
+  // WARN·STOPPED 발생 시 내 Gmail로 알림 메일 발송 (true/false)
+  ALERT_EMAIL: true,
 
   // 시간대 (한국 고정)
   TIMEZONE: 'Asia/Seoul',
@@ -110,12 +137,22 @@ var WARN_LINE_RE = /^\s*⚠/;
 //  1. 진입점 (트리거·수동 실행)
 // ===========================================================================
 
-/** 트리거가 호출하는 본 함수. 감시 시간대 밖이면 바로 종료. */
+/**
+ * 트리거가 호출하는 본 함수. 감시 시간대 밖이면 처리 없이 종료.
+ * 시간대 안팎 모두 실행시간을 사용량에 누적 (트리거 실행은 모두 90분 한도에서 차감되므로).
+ */
 function auditTasks() {
-  if (!isWithinAuditWindow_(new Date())) {
-    return;
+  var t0 = Date.now();
+  var inWindow = isWithinAuditWindow_(new Date(t0));
+  var processed = 0;
+  try {
+    checkStopped_(t0);
+    if (inWindow) {
+      processed = runWithLock_(false) || 0;
+    }
+  } finally {
+    recordUsage_(t0, inWindow, processed);
   }
-  runWithLock_(false);
 }
 
 /** 감시 시간대와 무관하게 지금 한 번 실제 처리 (시험용). */
@@ -136,6 +173,7 @@ function setupTrigger() {
   }
   removeTrigger();
   ScriptApp.newTrigger(TRIGGER_FUNCTION).timeBased().everyMinutes(n).create();
+  resetLastRun_();   // 재설치 전 공백 기간을 '중단'으로 오인하지 않도록
   console.log('트리거 설치 완료: ' + n + '분마다 ' + TRIGGER_FUNCTION + ' 실행 (감시 시간 ' + CONFIG.AUDIT_START + ' ~ ' + CONFIG.AUDIT_END + ')');
 }
 
@@ -188,6 +226,9 @@ function checkSetup() {
   var trig = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === TRIGGER_FUNCTION; });
   console.log(trig.length ? '설치됨 (' + trig.length + '개)' : '설치 안 됨 → setupTrigger 실행 필요');
 
+  console.log('=== 오늘 실행시간 사용량 ===');
+  showUsage();
+
   console.log('=== 처리 장부 ===');
   console.log('보관 중인 항목: ' + Object.keys(loadAllLedger_()).length + '건');
   console.log('시트 기록: ' + (CONFIG.LOG_SHEET_ID ? '켜짐' : '꺼짐 (LOG_SHEET_ID 비어 있음)'));
@@ -204,7 +245,7 @@ function runWithLock_(dry) {
     return;
   }
   try {
-    audit_(dry);
+    return audit_(dry);
   } finally {
     lock.releaseLock();
   }
@@ -221,7 +262,7 @@ function audit_(dry) {
   var list = findTaskList_();
   if (!list) {
     console.warn('Task 목록 "' + CONFIG.TASK_LIST_NAME + '" 을(를) 찾지 못했습니다.');
-    return;
+    return 0;
   }
 
   var tasks = listOpenTasks_(list.id);
@@ -244,7 +285,7 @@ function audit_(dry) {
     if (dry) {
       console.log('[dryRun] 처리 대상 Task 없음');
     }
-    return;
+    return 0;
   }
 
   var cals = loadCalendars_();
@@ -265,6 +306,7 @@ function audit_(dry) {
       logToSheet_('ERROR', task, null, null, '예상 못 한 오류(다음 회차 재시도): ' + errText_(e));
     }
   }
+  return processed;
 }
 
 /** 처리 대상 조건 (1)~(3). (4) 대기시간은 audit_에서 따로 확인. */
@@ -882,7 +924,140 @@ function logToSheet_(result, task, plan, eventId, message) {
 }
 
 // ===========================================================================
-//  9. 공통 유틸
+//  9. 실행시간 사용량 감시 (하루 90분 한도 대비)
+//     - 한도를 넘으면 Google이 스크립트를 아예 실행하지 않으므로, 넘은 '순간'은 기록 불가.
+//       대신 ① 매일 사용량 요약(DAILY) ② 기준치 초과 사전 경고(WARN)
+//       ③ 실행 공백 감지(STOPPED, 재개 시 기록)로 알려 줌.
+// ===========================================================================
+
+var USAGE_KEY = 'USAGE';
+var LAST_RUN_KEY = 'LAST_TRIGGER_RUN';
+
+function todayKst_(ms) {
+  return Utilities.formatDate(new Date(ms), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+}
+
+function readUsage_() {
+  var v = PropertiesService.getScriptProperties().getProperty(USAGE_KEY);
+  if (!v) return null;
+  try { return JSON.parse(v); } catch (e) { return null; }
+}
+
+function newUsage_(date) {
+  return { date: date, runs: 0, windowRuns: 0, ms: 0, processed: 0, stops: 0, warned: false };
+}
+
+/** 추정 실제 사용량(분) = 측정 실행시간 + 회당 시작 준비시간 추정치 */
+function estimatedMinutes_(u) {
+  return (u.ms + u.runs * CONFIG.STARTUP_OVERHEAD_SEC * 1000) / 60000;
+}
+
+function usageSummary_(u) {
+  var avgSec = u.runs ? (u.ms / u.runs / 1000) : 0;
+  return u.date + ' · 트리거 실행 ' + u.runs + '회(감시시간대 ' + u.windowRuns + '회)' +
+    ' · 측정 ' + (u.ms / 60000).toFixed(1) + '분' +
+    ' · 추정 차감 ' + estimatedMinutes_(u).toFixed(1) + '분 / 90분' +
+    ' · 회당 평균 ' + avgSec.toFixed(2) + '초' +
+    ' · 처리 ' + u.processed + '건' +
+    ' · 중단감지 ' + u.stops + '회';
+}
+
+/** 회차 종료 시 사용량 누적. 날짜가 바뀌었으면 전날 요약(DAILY)을 먼저 기록. */
+function recordUsage_(t0, inWindow, processed) {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var today = todayKst_(t0);
+    var u = readUsage_();
+
+    if (!u || u.date !== today) {
+      if (u && u.runs > 0) {
+        logToSheet_('DAILY', null, null, null, usageSummary_(u));
+      }
+      var stopsCarried = (u && u.pendingStopsFor === today) ? (u.pendingStops || 0) : 0;
+      u = newUsage_(today);
+      u.stops = stopsCarried;
+    }
+
+    u.runs++;
+    if (inWindow) u.windowRuns++;
+    u.processed += processed || 0;
+    u.ms += Date.now() - t0;
+
+    var est = estimatedMinutes_(u);
+    if (!u.warned && est >= CONFIG.USAGE_WARN_MINUTES) {
+      u.warned = true;
+      var msg = '오늘 실행시간 추정 ' + est.toFixed(1) + '분 (경고 기준 ' + CONFIG.USAGE_WARN_MINUTES +
+        '분, 한도 90분). 감시 시간대(AUDIT_START/END)를 줄이거나 주기(INTERVAL_MINUTES)를 늘리세요. ' + usageSummary_(u);
+      logToSheet_('WARN', null, null, null, msg);
+      sendAlert_('[TaskCalenderAutoMove] 실행시간 경고', msg);
+    }
+
+    props.setProperty(USAGE_KEY, JSON.stringify(u));
+    props.setProperty(LAST_RUN_KEY, String(t0));
+  } catch (e) {
+    console.warn('사용량 기록 실패: ' + errText_(e));
+  }
+}
+
+/** 마지막 트리거 실행 후 공백이 (주기 × 배수)를 넘으면 STOPPED 기록 (실행이 재개된 시점에 기록됨) */
+function checkStopped_(t0) {
+  try {
+    var last = Number(PropertiesService.getScriptProperties().getProperty(LAST_RUN_KEY) || 0);
+    if (!last) return;
+    var limitMs = CONFIG.INTERVAL_MINUTES * CONFIG.STOP_DETECT_FACTOR * 60 * 1000;
+    var gap = t0 - last;
+    if (gap <= limitMs) return;
+
+    var fmt = function (ms) { return Utilities.formatDate(new Date(ms), CONFIG.TIMEZONE, 'MM-dd HH:mm'); };
+    var msg = fmt(last) + ' ~ ' + fmt(t0) + ' 동안 트리거 실행 없음 (' + Math.round(gap / 60000) + '분). ' +
+      '하루 실행시간 한도(90분) 초과 또는 Google 측 일시 장애로 추정. ' +
+      '이 기간에 입력한 Task는 지금부터 처리됩니다.';
+    console.warn('중단 감지: ' + msg);
+    logToSheet_('STOPPED', null, null, null, msg);
+    sendAlert_('[TaskCalenderAutoMove] 자동 실행 중단 감지', msg);
+
+    // 오늘 사용량에 중단 횟수 반영 (날짜가 바뀌는 첫 회차면 recordUsage_에서 이어받음)
+    var u = readUsage_();
+    var today = todayKst_(t0);
+    if (u && u.date === today) {
+      u.stops = (u.stops || 0) + 1;
+    } else if (u) {
+      u.pendingStopsFor = today;
+      u.pendingStops = (u.pendingStops || 0) + 1;
+    }
+    if (u) PropertiesService.getScriptProperties().setProperty(USAGE_KEY, JSON.stringify(u));
+  } catch (e) {
+    console.warn('중단 감지 확인 실패: ' + errText_(e));
+  }
+}
+
+function resetLastRun_() {
+  PropertiesService.getScriptProperties().deleteProperty(LAST_RUN_KEY);
+}
+
+function sendAlert_(subject, body) {
+  if (!CONFIG.ALERT_EMAIL) return;
+  try {
+    var to = Session.getEffectiveUser().getEmail();
+    if (to) MailApp.sendEmail(to, subject, body);
+  } catch (e) {
+    console.warn('알림 메일 발송 실패: ' + errText_(e));
+  }
+}
+
+/** 오늘 사용량 확인용 (수동 실행) */
+function showUsage() {
+  var u = readUsage_();
+  var today = todayKst_(Date.now());
+  if (!u || u.date !== today) {
+    console.log('오늘(' + today + ') 트리거 실행 기록 없음');
+    return;
+  }
+  console.log(usageSummary_(u) + (u.warned ? ' · 경고 발송됨' : ''));
+}
+
+// ===========================================================================
+//  10. 공통 유틸
 // ===========================================================================
 
 function isWithinAuditWindow_(date) {
