@@ -1373,13 +1373,6 @@
       };
     }
 
-    function getPriceJsonpUrl(code, callbackName) {
-      return GAS_WEB_APP_URL +
-        "?code=" + encodeURIComponent(code) +
-        "&callback=" + encodeURIComponent(callbackName) +
-        "&_=" + new Date().getTime();
-    }
-
     function makeRowKey(category, index, code) {
       return category + "_" + index + "_" + safeCodeText(code);
     }
@@ -1392,29 +1385,23 @@
       return field + "_" + rowKey;
     }
 
+    // 현재가 조회: fetch + credentials "omit" (Google 로그인 쿠키를 보내지 않음)
+    // JSONP(<script>)는 휴대폰 Chrome의 Google 계정 쿠키가 함께 전송되어 GAS가 오류 페이지를 주는 경우가 있어 변경
+    function getPriceFetchUrl(code) {
+      return GAS_WEB_APP_URL +
+        "?code=" + encodeURIComponent(code) +
+        "&_=" + new Date().getTime();
+    }
+
     function fetchPriceForRow(rowInfo, onAfterUpdate, token) {
       var it = rowInfo.item;
-      var cbName = "cb_" + safeCodeText(it.code) + "_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
-      var script = document.createElement("script");
-      var timeoutId;
+      var done = false;
+      var controller = (typeof AbortController !== "undefined") ? new AbortController() : null;
 
-      function cleanup() {
-        try {
-          if (script && script.parentNode) {
-            script.parentNode.removeChild(script);
-          }
-        } catch (e) { }
-
-        try {
-          delete window[cbName];
-        } catch (e) {
-          window[cbName] = undefined;
-        }
-      }
-
-      window[cbName] = function (json) {
+      function finish(json) {
+        if (done) return;
+        done = true;
         clearTimeout(timeoutId);
-        cleanup();
 
         if (token !== RENDER_TOKEN) return;
 
@@ -1431,35 +1418,26 @@
         it.currentRate = json.rate || "";
 
         onAfterUpdate(false);
-      };
+      }
 
-      script.onerror = function () {
-        clearTimeout(timeoutId);
-        cleanup();
+      var timeoutId = setTimeout(function () {
+        if (controller) controller.abort();
+        finish(null);
+      }, 10000);
 
-        if (token !== RENDER_TOKEN) return;
-
-        it.currentPrice = "";
-        it.currentCompare = "";
-        it.currentRate = "";
-
-        onAfterUpdate(true);
-      };
-
-      timeoutId = setTimeout(function () {
-        cleanup();
-
-        if (token !== RENDER_TOKEN) return;
-
-        it.currentPrice = "";
-        it.currentCompare = "";
-        it.currentRate = "";
-
-        onAfterUpdate(true);
-      }, 6000);
-
-      script.src = getPriceJsonpUrl(it.code, cbName);
-      document.body.appendChild(script);
+      fetch(getPriceFetchUrl(it.code), {
+        method: "GET",
+        credentials: "omit",
+        cache: "no-store",
+        redirect: "follow",
+        signal: controller ? controller.signal : undefined
+      })
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        })
+        .then(function (json) { finish(json); })
+        .catch(function () { finish(null); });
     }
 
     function fetchPriceForRowPromise(rowInfo, token) {
