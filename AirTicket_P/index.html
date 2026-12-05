@@ -180,6 +180,60 @@
             width: auto;
             margin: 0;
         }
+
+        /* 출발지/도착지 교환 버튼 (휴대폰: 두 칸 사이 가운데, PC: 두 칸 사이 옆) */
+        .swap-btn {
+            display: block;
+            width: auto;
+            margin: -6px auto 9px;
+            padding: 4px 16px;
+            font-size: 18px;
+            line-height: 1;
+            border-radius: 10px;
+        }
+
+        .swap-btn:hover { transform: none; }
+
+        /* PC: 출발지·도착지, 가는 날·오는 날을 한 행에 배치 (휴대폰은 세로 배치 유지) */
+        @media (min-width: 769px) {
+            .container { max-width: 820px; }
+
+            .route-row {
+                display: grid;
+                grid-template-columns: 1fr auto 1fr;
+                gap: 12px;
+                align-items: end;
+                margin-bottom: 15px;
+            }
+
+            .route-row .input-group {
+                position: relative;
+                margin-bottom: 0;
+            }
+
+            .route-row .airport-dropdown {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+            }
+
+            .route-row input,
+            .swap-btn {
+                height: 38px;
+            }
+
+            .swap-btn {
+                margin: 0;
+                padding: 0 12px;
+            }
+
+            .date-row {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+        }
     </style>
 </head>
 
@@ -198,18 +252,22 @@
             </u></H3>
         <h2>✈️ 항공권 통합 조회</h2>
 
-        <div class="input-group">
-            <label>출발지 (IATA 코드 또는 공항명 검색) <br>
-                <font size='2' color='#f87171'> >> 주) 청주공항 : 다낭, 나트랑, 방콕, 클라크, 마닐라 항공편만 존재 </font>
-            </label>
-            <input type="text" id="origin" placeholder="공항명, 도시, IATA 코드로 검색" autocomplete="off" value="SEL">
-            <div class="airport-dropdown" id="originDropdown"></div>
-        </div>
+        <div class="route-row">
+            <div class="input-group">
+                <label>출발지 (IATA 코드 또는 공항명 검색) <br>
+                    <font size='2' color='#f87171'> >> 주) 청주공항 : 다낭, 나트랑, 방콕, 클라크, 마닐라 항공편만 존재 </font>
+                </label>
+                <input type="text" id="origin" placeholder="공항명, 도시, IATA 코드로 검색" autocomplete="off" value="SEL">
+                <div class="airport-dropdown" id="originDropdown"></div>
+            </div>
 
-        <div class="input-group">
-            <label>도착지 (IATA 코드 또는 공항명 검색)</label>
-            <input type="text" id="destination" placeholder="공항명, 도시, IATA 코드로 검색" autocomplete="off">
-            <div class="airport-dropdown" id="destinationDropdown"></div>
+            <button type="button" class="swap-btn" onclick="swapAirports()" title="출발지·도착지 바꾸기" aria-label="출발지·도착지 바꾸기">⇄</button>
+
+            <div class="input-group">
+                <label>도착지 (IATA 코드 또는 공항명 검색)</label>
+                <input type="text" id="destination" placeholder="공항명, 도시, IATA 코드로 검색" autocomplete="off">
+                <div class="airport-dropdown" id="destinationDropdown"></div>
+            </div>
         </div>
 
         <div class="input-group">
@@ -220,14 +278,16 @@
             </div>
         </div>
 
-        <div class="input-group">
-            <label>가는 날</label>
-            <input type="date" id="depDate">
-        </div>
+        <div class="date-row">
+            <div class="input-group">
+                <label>가는 날</label>
+                <input type="date" id="depDate">
+            </div>
 
-        <div class="input-group">
-            <label>오는 날</label>
-            <input type="date" id="retDate">
+            <div class="input-group">
+                <label>오는 날</label>
+                <input type="date" id="retDate">
+            </div>
         </div>
 
         <div class="site-options">
@@ -512,6 +572,15 @@
                     closeDropdown(dropdownId);
                 }
             });
+        }
+
+        // 출발지·도착지 값 교환 (편도 역방향 조회용)
+        function swapAirports() {
+            const origin = document.getElementById('origin');
+            const destination = document.getElementById('destination');
+            [origin.value, destination.value] = [destination.value, origin.value];
+            closeDropdown('originDropdown');
+            closeDropdown('destinationDropdown');
         }
 
         function getAirportCode(value) {
