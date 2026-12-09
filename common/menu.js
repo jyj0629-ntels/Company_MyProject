@@ -27,7 +27,7 @@
         { dir: "PriceTracking", label: "최저가",   icon: "🛒", title: "최저가 트래커", desc: "식재료 네이버 최저가 자동 수집" },
         { dir: "Kiwoom",        label: "키움",     icon: "🤖", title: "키움 자동매매", desc: "자동 매수 전략 실행·모니터링" },
         { dir: "RepeatScheduleDelete", label: "반복일정", icon: "🔁", title: "반복 일정 관리", desc: "요일별 시간 루틴 등록·휴가 기간 삭제",
-          url: "https://script.google.com/macros/s/AKfycbwLjsOLLvh3f_KKvno0cxThryOHZGbak147j6q2D3J3bSY9OMddxEpj_4vp0P9wQwYh/exec" },
+          url: "https://script.google.com/macros/s/AKfycbzkjXEooXxgkEleJv3gDz5sYiwHmvxccBwqKPRgZE-l60M0HoPg2l9E9_G5yaZktqQa/exec" },
         { dir: "MyAI",         label: "MyAI",     icon: "🎧", title: "MyAI",          desc: "AI 질문 비교 어시스턴트", cta: true }
     ];
 
