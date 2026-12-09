@@ -26,7 +26,7 @@
         { dir: "AirTicket_P",   label: "항공권",   icon: "✈️", title: "항공권 검색",   desc: "최저가 항공권 비교" },
         { dir: "Swiming",       label: "자유수영", icon: "🏊", title: "자유수영",      desc: "지역별 자유수영 시간 안내" },
         { dir: "RepeatScheduleDelete", label: "반복일정", icon: "🔁", title: "반복 일정 관리", desc: "요일별 시간 루틴 등록·휴가 기간 삭제",
-          url: "https://script.google.com/macros/s/AKfycbxq0M8kNH1xnQP_TObtULO3mX1YiUK_rH8_vefJ1Ug4fKYMAcDsnqTebiRS3V2DK0tp/exec" },
+          url: "https://script.google.com/macros/s/AKfycbwnaRrAXtxdOktKMhyGRgtd1QMAwSfgwRt6-aX6KmYwsSi6qLbQiVnfabbIWpN3_M95/exec" },
         { dir: "Kiwoom",        label: "키움",     icon: "🤖", title: "키움 자동매매", desc: "자동 매수 전략 실행·모니터링" },
         { dir: "PriceTracking", label: "최저가",   icon: "🛒", title: "최저가 트래커", desc: "식재료 네이버 최저가 자동 수집" },
         { dir: "MyAI",         label: "MyAI",     icon: "🎧", title: "MyAI",          desc: "AI 질문 비교 어시스턴트", cta: true }

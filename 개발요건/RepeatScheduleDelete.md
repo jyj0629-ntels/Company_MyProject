@@ -101,7 +101,8 @@ Google Calendar 반복 일정을 편하게 관리하는 GAS 웹 앱. 한 페이�
 - 2026-12-10: iframe 표시가 "script.google.com에서 연결을 거부했습니다"로 실패 → GAS 화면(Index.html) 맨 위에 허브 공통 메뉴 직접 표시(GitHub Pages의 `common/menu.js` 절대 주소 로드), 허브 `index.html`은 GAS 웹 앱으로 바로 이동하는 페이지로 변경
 - 2026-12-10: 허브 쪽 `RepeatScheduleDelete/index.html` 삭제 (`src/Index.html`과 혼동) → 메뉴·카드가 `menu.js`의 `url`로 GAS 웹 앱(AKfycbxq0M8…)을 같은 탭에서 바로 엶. 이 폴더에는 GAS 소스(`src`)만 남음
 - 2026-12-10: GAS 소스 3개(`Code.gs`·`Index.html`·`appsscript.json`)를 `src/`에서 `RepeatScheduleDelete/` 바로 밑으로 옮기고 `src` 폴더 삭제
-- 2026-12-10: 허브 `GAS_URL`을 실제로 "새 버전" 재배포한 배포(AKfycbxq0M8…)로 교체 (배포가 여러 개 있어 다른 배포를 수정했던 문제). 앞으로 이 배포만 ✏ 수정 → 새 버전으로 갱신
+- 2026-12-10: 사용자가 GAS 새 배포 → 웹 앱 URL을 AKfycbwnaR… 로 교체 (`common/menu.js`). 앞으로 이 배포만 ✏ 수정 → 새 버전으로 갱신
+- 2026-12-10: 허브 `GAS_URL`을 실제로 "새 버전" 재배포한 배포(AKfycbxq0M8…)로 교체 (배포가 여러 개 있어 다른 배포를 수정했던 문제)
 
 ## 남은 과제
 - 사용자 시험 (GAS 배포 완료, 실제 캘린더로 확인 중)
