@@ -24,10 +24,9 @@
         { dir: "LPG_Price",     label: "LPG",      icon: "⛽", title: "LPG 최저가",    desc: "오피넷 실시간 구별 LPG 최저가·즐겨찾기" },
         { dir: "AirTicket_P",   label: "항공권",   icon: "✈️", title: "항공권 검색",   desc: "최저가 항공권 비교" },
         { dir: "Swiming",       label: "자유수영", icon: "🏊", title: "자유수영",      desc: "지역별 자유수영 시간 안내" },
-        { dir: "PriceTracking", label: "최저가",   icon: "🛒", title: "최저가 트래커", desc: "식재료 네이버 최저가 자동 수집" },
+        { dir: "RepeatScheduleDelete", label: "반복일정", icon: "🔁", title: "반복 일정 관리", desc: "요일별 시간 루틴 등록·휴가 기간 삭제" },
         { dir: "Kiwoom",        label: "키움",     icon: "🤖", title: "키움 자동매매", desc: "자동 매수 전략 실행·모니터링" },
-        { dir: "RepeatScheduleDelete", label: "반복일정", icon: "🔁", title: "반복 일정 관리", desc: "요일별 시간 루틴 등록·휴가 기간 삭제",
-          url: "https://script.google.com/macros/s/AKfycbzkjXEooXxgkEleJv3gDz5sYiwHmvxccBwqKPRgZE-l60M0HoPg2l9E9_G5yaZktqQa/exec" },
+        { dir: "PriceTracking", label: "최저가",   icon: "🛒", title: "최저가 트래커", desc: "식재료 네이버 최저가 자동 수집" },
         { dir: "MyAI",         label: "MyAI",     icon: "🎧", title: "MyAI",          desc: "AI 질문 비교 어시스턴트", cta: true }
     ];
 

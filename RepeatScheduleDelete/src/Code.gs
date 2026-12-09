@@ -69,7 +69,9 @@ var DAY_KO = { MO: '월', TU: '화', WE: '수', TH: '목', FR: '금', SA: '토',
 function doGet() {
   return HtmlService.createTemplateFromFile('Index').evaluate()
     .setTitle('반복 일정 관리')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    // 허브 페이지(RepeatScheduleDelete/index.html)의 iframe 안에 표시될 수 있게 허용
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 /** 페이지 첫 로딩: 캘린더 목록 + 마지막 삭제 기록 요약 */
