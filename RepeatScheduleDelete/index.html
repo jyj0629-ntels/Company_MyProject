@@ -6,52 +6,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mr.Music · 반복 일정 관리</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0 }
-        html, body { height: 100% }
-        body {
-            font-family: 'Segoe UI', 'Malgun Gothic', sans-serif; color: #e2e8f0; line-height: 1.6;
-            display: flex; flex-direction: column;
-            background: radial-gradient(60vw 60vh at 15% 5%, rgba(99, 102, 241, .45), transparent 60%),
-                radial-gradient(50vw 50vh at 90% 25%, rgba(236, 72, 153, .35), transparent 55%),
-                linear-gradient(135deg, #0f172a, #1e1b4b);
-        }
-        .nav { flex: none; margin: 16px auto 0; width: calc(100% - 32px); max-width: 900px; display: flex; align-items: center;
-            gap: 18px; padding: 14px 20px; border-radius: 18px; background: rgba(255, 255, 255, .07);
-            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .12) }
-        .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; color: #fff }
-        .logo .dot { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
-            background: linear-gradient(135deg, #6366f1, #a855f7) }
-        .links { margin-left: auto; display: flex; gap: 18px; align-items: center; flex-wrap: wrap }
-        .nav a { color: #c7d2fe; text-decoration: none; font-size: .92rem; transition: .2s }
-        .nav a:hover { color: #fff }
-        .frame { flex: 1; width: calc(100% - 32px); max-width: 900px; margin: 12px auto 0; min-height: 0;
-            border-radius: 16px 16px 0 0; overflow: hidden; background: #0f1226; border: 1px solid rgba(255, 255, 255, .08); border-bottom: 0 }
-        .frame iframe { width: 100%; height: 100%; border: 0; display: block }
-        .alt { flex: none; text-align: center; font-size: 12px; padding: 6px; color: #94a3b8 }
-        .alt a { color: #c4b5fd }
-        @media (max-width: 560px) {
-            .nav, .frame { width: calc(100% - 16px) }
-            .nav { gap: 10px; padding: 10px 14px }
-            .links { gap: 10px }
-        }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+            color: #c7d2fe; background: linear-gradient(135deg, #0f172a, #1e1b4b); font-size: 14px; text-align: center }
+        a { color: #c4b5fd }
     </style>
 </head>
 
 <body>
-    <nav class="nav"><span class="logo"><span class="dot">🔁</span> Mr.Music</span>
-        <span class="links" data-common-menu></span></nav>
-    <script src="../common/menu.js"></script>
-
-    <!-- GAS 웹 앱 (RepeatScheduleDelete/src) 을 메뉴 아래에 표시.
+    <!-- 반복 일정 관리는 GAS 웹 앱(RepeatScheduleDelete/src)에서 동작하고, 그 화면에 허브와 같은 상단 메뉴가 있음.
+         허브 메뉴 "반복일정" → 이 페이지 → GAS 웹 앱으로 바로 이동.
          GAS 를 "새 배포"하면 URL 이 바뀌므로 아래 GAS_URL 을 교체 (배포 관리 → "새 버전"이면 그대로) -->
-    <div class="frame"><iframe id="app" title="반복 일정 관리" allow="clipboard-write"></iframe></div>
-    <div class="alt">화면이 안 보이면 <a id="altLink" target="_blank" rel="noopener">새 탭에서 열기</a>
-        (구글 로그인 필요 · iPhone Safari 등 일부 브라우저는 iframe 안 로그인을 막음)</div>
-
+    <p>반복 일정 관리로 이동 중… <br><a id="go">이동하지 않으면 여기를 누르세요</a></p>
     <script>
         var GAS_URL = 'https://script.google.com/macros/s/AKfycbzkjXEooXxgkEleJv3gDz5sYiwHmvxccBwqKPRgZE-l60M0HoPg2l9E9_G5yaZktqQa/exec';
-        document.getElementById('app').src = GAS_URL;
-        document.getElementById('altLink').href = GAS_URL;
+        document.getElementById('go').href = GAS_URL;
+        location.replace(GAS_URL);   // 뒤로 가기 때 이 페이지를 다시 거치지 않도록 replace
     </script>
 </body>
 

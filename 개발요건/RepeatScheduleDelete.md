@@ -11,7 +11,7 @@ Google Calendar 반복 일정을 편하게 관리하는 GAS 웹 앱. 한 페이�
 | `src/Code.gs` | 서버 코드 (상단 주석: 설치 방법·동작 기준, CONFIG) |
 | `src/Index.html` | 웹 화면 (GAS 편집기에서 HTML 파일 이름 `Index`) |
 | `src/appsscript.json` | 매니페스트 (Asia/Seoul, Calendar 고급 서비스, 웹 앱: 나로 실행·나만 접근) |
-| `index.html` | 허브 페이지: 공통 상단 메뉴 + GAS 웹 앱을 iframe으로 표시 (`GAS_URL`), "새 탭에서 열기" 대체 링크 |
+| `index.html` | 허브 메뉴 "반복일정"의 진입점: GAS 웹 앱(`GAS_URL`)으로 바로 이동 (location.replace) |
 
 ## A. 루틴 등록·수정
 ### 화면 (간결화 버전)
@@ -85,10 +85,10 @@ Google Calendar 반복 일정을 편하게 관리하는 GAS 웹 앱. 한 페이�
 
 ## 외부 연동
 - Google Calendar API (GAS 고급 서비스 v3, 사용자 계정 권한)
-- 허브 메뉴 "반복일정"(키움 다음, MyAI 앞) → `RepeatScheduleDelete/index.html` (상단 메뉴 + GAS 웹 앱 iframe)
+- 허브 메뉴 "반복일정" → `RepeatScheduleDelete/index.html` → GAS 웹 앱으로 바로 이동 (같은 탭)
   - 웹 앱 URL 위치: `RepeatScheduleDelete/index.html`의 `GAS_URL` (GAS 배포 관리에서 "새 버전"으로 갱신하면 URL 유지, "새 배포"로 하면 URL이 바뀌므로 여기도 교체)
-  - iframe 표시를 위해 `doGet`에 `setXFrameOptionsMode(ALLOWALL)` (Code.gs 반영·새 버전 배포 필요)
-  - 한계: iframe 안 구글 로그인은 브라우저의 서드파티 쿠키 정책에 따름 (iPhone Safari 등은 막힐 수 있음 → 하단 "새 탭에서 열기")
+  - GAS 화면(Index.html) 맨 위에 허브와 같은 상단 메뉴: 허브의 `common/menu.js`를 GitHub Pages 주소(`https://jyj0629-ntels.github.io/Company_MyProject/common/menu.js`)로 불러와 링크 생성 → 메뉴 순서·항목이 허브와 자동으로 같음 (`<base target="_top">`이라 메뉴 클릭 시 페이지 전체 이동)
+  - iframe 방식은 폐기: "script.google.com에서 연결을 거부했습니다" (GAS 로그인/권한 "나만"은 iframe 안에서 막힘). `doGet`의 `ALLOWALL`은 남아 있으나 사용 안 함
 
 ## 주요 개발 내역
 - 2026-12-10: 가능 여부 검토 → B. 기간 삭제 1차 개발 (조회·필터·선택·미리보기·삭제·되돌리기)
@@ -99,6 +99,7 @@ Google Calendar 반복 일정을 편하게 관리하는 GAS 웹 앱. 한 페이�
 - 2026-12-10: 시간 5분 단위 콤보, 종료일 [비우면 계속] 버튼, 캘린더 리스트 박스(등록·삭제), 기간 삭제 종료일 없음 = 이후 모두 삭제(반복 종료)+되돌리기, 삭제 화면 카드 정리(캘린더+기간 → 1. 검색)
 - 2026-12-10: 사용자가 GAS에 3개 파일 등록·웹 앱 배포 완료 → 허브 메뉴·카드 "반복일정" 추가 (웹 앱 URL 새 탭)
 - 2026-12-10: 등록 캘린더 선택을 콤보 → 내 캘린더 체크박스 목록(단일 선택 자동 처리)으로 변경, 미리보기·루틴 목록에 캘린더 이름 표시
+- 2026-12-10: iframe 표시가 "script.google.com에서 연결을 거부했습니다"로 실패 → GAS 화면(Index.html) 맨 위에 허브 공통 메뉴 직접 표시(GitHub Pages의 `common/menu.js` 절대 주소 로드), 허브 `index.html`은 GAS 웹 앱으로 바로 이동하는 페이지로 변경
 
 ## 남은 과제
 - 사용자 시험 (GAS 배포 완료, 실제 캘린더로 확인 중)

@@ -12,6 +12,14 @@
          min-height:100vh; }
   .wrap { max-width:860px; margin:0 auto; padding:20px 16px 60px; }
   h1 { font-size:22px; margin:4px 0 16px; }
+  /* --- 허브 공통 상단 메뉴 (common/menu.js 가 링크를 채움) --- */
+  .topnav { max-width:860px; margin:16px auto 0; display:flex; align-items:center; gap:18px; padding:14px 20px; border-radius:18px;
+            background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); backdrop-filter:blur(14px); }
+  .topnav .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.15rem; color:#fff; text-decoration:none; }
+  .topnav .logo .dot { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; background:linear-gradient(135deg,#6366f1,#a855f7); }
+  .topnav .links { margin-left:auto; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .topnav .links a { color:#c7d2fe; text-decoration:none; font-size:.92rem; }
+  .topnav .links a:hover { color:#fff; }
   .sec { font-size:17px; margin:26px 0 6px; padding-top:14px; border-top:1px dashed var(--line); }
   .lead { color:var(--sub); font-size:13px; margin:0 0 12px; line-height:1.6; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; backdrop-filter:blur(8px); }
@@ -95,10 +103,18 @@
     .dgrid { grid-template-columns:1fr; }
     .dchip span { width:34px; height:34px; }
     .head select { max-width:62%; }
+    .topnav { margin:8px 8px 0; gap:10px; padding:10px 14px; }
+    .topnav .links { gap:10px; }
   }
 </style>
 </head>
 <body>
+<!-- 허브(GitHub Pages)와 같은 상단 메뉴: 허브의 common/menu.js 를 그대로 불러옴 → 메뉴 순서·항목이 허브와 항상 같음 -->
+<nav class="topnav">
+  <a class="logo" href="https://jyj0629-ntels.github.io/Company_MyProject/index.html"><span class="dot">🔁</span> Mr.Music</a>
+  <span class="links" data-common-menu></span>
+</nav>
+<script src="https://jyj0629-ntels.github.io/Company_MyProject/common/menu.js"></script>
 <div class="wrap">
   <h1>🗓️ 반복 일정 관리</h1>
 

@@ -32,7 +32,7 @@ Mr.Music 프로젝트 허브(`Company_MyProject`)의 개발 요건, 기능별 �
 | LPG | `LPG_Price` | 경로(출발→충전소→도착) 기준 LPG 최저 총비용 충전소 (v1 구별 최저가는 `index_v1.html`) | [LPG_Price.md](LPG_Price.md) |
 | 항공권 | `AirTicket_P` | 항공권 사이트 통합 조회 | [AirTicket_P.md](AirTicket_P.md) |
 | 자유수영 | `Swiming` | 지역별 자유수영 주간 타임라인 | [Swiming.md](Swiming.md) |
-| 반복일정 | `RepeatScheduleDelete` | 요일별 시간 반복 일정(루틴) 등록·수정 + 휴가·출장 기간의 반복 일정 회차만 삭제 (GAS 웹 앱을 `index.html`에서 상단 메뉴 + iframe으로 표시) | [RepeatScheduleDelete.md](RepeatScheduleDelete.md) |
+| 반복일정 | `RepeatScheduleDelete` | 요일별 시간 반복 일정(루틴) 등록·수정 + 휴가·출장 기간의 반복 일정 회차만 삭제 (GAS 웹 앱, 화면 상단에 허브 공통 메뉴 표시) | [RepeatScheduleDelete.md](RepeatScheduleDelete.md) |
 | 키움 | `Kiwoom` | 키움증권 자동 매수 | [Kiwoom.md](Kiwoom.md) |
 | 최저가 | `PriceTracking` | 식재료 네이버 최저가 자동 수집 | [PriceTracking.md](PriceTracking.md) |
 | MyAI | `MyAI` | 여러 AI 답변 비교 | [MyAI.md](MyAI.md) |
