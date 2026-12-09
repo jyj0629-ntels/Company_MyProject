@@ -34,6 +34,7 @@ Mr.Music 프로젝트 허브(`Company_MyProject`)의 개발 요건, 기능별 �
 | 자유수영 | `Swiming` | 지역별 자유수영 주간 타임라인 | [Swiming.md](Swiming.md) |
 | 최저가 | `PriceTracking` | 식재료 네이버 최저가 자동 수집 | [PriceTracking.md](PriceTracking.md) |
 | 키움 | `Kiwoom` | 키움증권 자동 매수 | [Kiwoom.md](Kiwoom.md) |
+| 반복일정 | `RepeatScheduleDelete` | 요일별 시간 반복 일정(루틴) 등록·수정 + 휴가·출장 기간의 반복 일정 회차만 삭제 (GAS 웹 앱, 메뉴는 웹 앱 URL을 새 탭으로) | [RepeatScheduleDelete.md](RepeatScheduleDelete.md) |
 | MyAI | `MyAI` | 여러 AI 답변 비교 | [MyAI.md](MyAI.md) |
 | (메뉴 없음) | `TaskCalenderAutoMove` | Google Tasks → Calendar 일정 자동 이동 (GAS) | [TaskCalenderAutoMove.md](TaskCalenderAutoMove.md) |
 | (공통) | 루트, `common` | 허브 페이지·공통 메뉴·테마 | [공통_허브.md](공통_허브.md) |

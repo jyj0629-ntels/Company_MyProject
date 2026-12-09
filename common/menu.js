@@ -17,6 +17,7 @@
 // ============================================================
 (function () {
     // label: 상단 메뉴 이름 / icon·title·desc: 허브 본문 카드
+    // url: 폴더 페이지 대신 외부 주소로 열 때 (예: GAS 웹 앱) → 새 탭으로 열림
     var MENU = [
         { dir: "ETF_Stock_P",   label: "ETF",      icon: "📈", title: "ETF Stock",     desc: "보유 현황·수익률 대시보드" },
         { dir: "SnowPark_P",    label: "SnowPark", icon: "❄️", title: "SnowPark",      desc: "스키장 날씨·웹캠" },
@@ -25,12 +26,19 @@
         { dir: "Swiming",       label: "자유수영", icon: "🏊", title: "자유수영",      desc: "지역별 자유수영 시간 안내" },
         { dir: "PriceTracking", label: "최저가",   icon: "🛒", title: "최저가 트래커", desc: "식재료 네이버 최저가 자동 수집" },
         { dir: "Kiwoom",        label: "키움",     icon: "🤖", title: "키움 자동매매", desc: "자동 매수 전략 실행·모니터링" },
-        { dir: "MyAI",          label: "MyAI",     icon: "🎧", title: "MyAI",          desc: "AI 질문 비교 어시스턴트", cta: true }
+        { dir: "RepeatScheduleDelete", label: "반복일정", icon: "🔁", title: "반복 일정 관리", desc: "요일별 시간 루틴 등록·휴가 기간 삭제",
+          url: "https://script.google.com/macros/s/AKfycbwLjsOLLvh3f_KKvno0cxThryOHZGbak147j6q2D3J3bSY9OMddxEpj_4vp0P9wQwYh/exec" },
+        { dir: "MyAI",         label: "MyAI",     icon: "🎧", title: "MyAI",          desc: "AI 질문 비교 어시스턴트", cta: true }
     ];
 
     // 이 스크립트 위치(…/common/menu.js)로 루트 경로 계산 → 어느 폴더에서 불러도 링크가 맞음
     var me = document.currentScript;
     var root = me ? me.getAttribute("src").replace(/common\/menu\.js.*$/, "") : "../";
+
+    // 링크 속성: 외부 url 이면 새 탭, 아니면 폴더의 index.html
+    function linkAttr(m) {
+        return m.url ? 'href="' + m.url + '" target="_blank" rel="noopener"' : 'href="' + root + m.dir + '/index.html"';
+    }
 
     function renderMenus() {
         var boxes = document.querySelectorAll("[data-common-menu]");
@@ -44,7 +52,7 @@
         var html = "";
         MENU.forEach(function (m) {
             var cls = (isHub && m.cta) ? ' class="cta"' : "";
-            html += '<a href="' + root + m.dir + '/index.html"' + cls + st + '>' + m.label + '</a>';
+            html += '<a ' + linkAttr(m) + cls + st + '>' + m.label + '</a>';
         });
         if (!isHub) html += '<a href="' + root + 'index.html"' + st + '>← 허브</a>';
         box.innerHTML = html;
@@ -55,7 +63,7 @@
         for (var i = 0; i < boxes.length; i++) {
             var html = "";
             MENU.forEach(function (m) {
-                html += '<a class="card" href="' + root + m.dir + '/index.html">' +
+                html += '<a class="card" ' + linkAttr(m) + '>' +
                     '<div class="ic">' + m.icon + '</div><h3>' + m.title + '</h3>' +
                     '<div class="desc">' + m.desc + '</div><span class="go">열기 →</span></a>';
             });
