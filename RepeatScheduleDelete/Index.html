@@ -255,7 +255,13 @@ function tParts(id) { return $(id).getElementsByTagName('select'); }
 function tPart(sel, fn) {
   var s = tParts(sel.parentNode.id);
   if (s[0].value && !s[1].value) s[1].value = '00';   // 시만 고르면 분은 00
-  window[fn](sel.parentNode.id);
+  var id = sel.parentNode.id, endId = id === 'bS' ? 'bE' : (id.indexOf('ds_') === 0 ? 'de_' + id.slice(3) : '');
+  if (endId && getT(id)) setT(endId, addMin(getT(id), 15));   // 시작 시간 입력 → 종료 = 시작 + 15분
+  window[fn](id);
+}
+function addMin(t, n) {
+  var p = t.split(':'), m = (Number(p[0]) * 60 + Number(p[1]) + n) % 1440;
+  return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60);
 }
 function getT(id) { var s = tParts(id); return (s[0].value && s[1].value) ? s[0].value + ':' + s[1].value : ''; }
 function setT(id, v) {
