@@ -94,6 +94,14 @@
   .msg.err { color:#ff8a80; } .msg.ok { color:#a5d6a7; }
   .pv { max-height:260px; overflow:auto; font-size:13px; background:rgba(0,0,0,.2); border-radius:8px; padding:8px 12px; margin-top:10px; }
   .pv div { padding:2px 0; }
+  /* --- 확인창 (화면 가운데) --- */
+  .modal { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px;
+           background:rgba(0,0,0,.55); }
+  .modal .box { width:100%; max-width:440px; background:#1b1f3b; border:1px solid var(--line); border-radius:14px; padding:20px;
+                box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .modal .mtext { font-size:14px; line-height:1.7; white-space:pre-line; max-height:60vh; overflow:auto; }
+  .modal .mbtns { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+  .modal .mbtns button.ghost { padding:9px 16px; font-size:14px; }
   .hidden { display:none !important; }
   .loading::after { content:" ⏳"; }
   @media (max-width:560px) {
@@ -225,6 +233,17 @@
   </div>
 </div>
 
+<!-- 확인창: 브라우저 기본 confirm 은 화면 위쪽에 떠서 화면 가운데에 직접 띄움 -->
+<div class="modal hidden" id="modal" onclick="if (event.target === this) askClose(false)">
+  <div class="box">
+    <div class="mtext" id="mText"></div>
+    <div class="mbtns">
+      <button class="ghost" onclick="askClose(false)">취소</button>
+      <button id="mOk" onclick="askClose(true)">확인</button>
+    </div>
+  </div>
+</div>
+
 <script>
 // ============================================================
 //  공통
@@ -242,6 +261,26 @@ function call(fn, args, ok, fail) {
 }
 
 var calendars = [];
+
+// ---- 확인창 (화면 가운데): 확인을 누르면 onOk 실행, Enter = 확인 · Esc/바깥 클릭 = 취소 ----
+var askOk = null;
+function ask(text, onOk, danger) {
+  askOk = onOk;
+  $('mText').textContent = text;
+  $('mOk').className = danger ? 'del' : '';
+  $('modal').classList.remove('hidden');
+  $('mOk').focus();
+}
+function askClose(ok) {
+  var fn = askOk;
+  askOk = null;
+  $('modal').classList.add('hidden');
+  if (ok && fn) fn();
+}
+document.addEventListener('keydown', function (e) {
+  if ($('modal').classList.contains('hidden')) return;
+  if (e.key === 'Escape') askClose(false);
+});
 
 // ---- 시간 입력: 시(00~23) : 분(5분 단위) 콤보 ----
 function timeSel(id, fn) {
@@ -537,12 +576,12 @@ function onRoutineSelect(keepMsg) {
   refreshDays();
 }
 
-function doCreate() {
+function doCreate(ok) {
   var err = checkForm();
   if (err) return msg('rMsg', err, 'err');
   var f = collectForm();
   var slots = buildSlots(f.days);
-  if (!confirm('"' + f.title + '" 루틴을 [' + regCalName() + '] 캘린더에 반복 일정 ' + slots.length + '개로 등록할까요?\n\n' + slots.map(slotText).join('\n'))) return;
+  if (ok !== true) return ask('"' + f.title + '" 루틴을 [' + regCalName() + '] 캘린더에 반복 일정 ' + slots.length + '개로 등록할까요?\n\n' + slots.map(slotText).join('\n'), function () { doCreate(true); });
   busy($('btnCreate'), true); msg('rMsg', '등록 중…');
   call('createRoutine', [f], function (res) {
     busy($('btnCreate'), false);
@@ -552,12 +591,12 @@ function doCreate() {
   }, function (e) { busy($('btnCreate'), false); msg('rMsg', errOf(e), 'err'); });
 }
 
-function doUpdate() {
+function doUpdate(ok) {
   var err = checkForm();
   if (err) return msg('rMsg', err, 'err');
   var f = collectForm(), r = reg.routine;
   var slots = buildSlots(f.days);
-  if (!confirm('"' + f.title + '" 루틴을 ' + f.startDate + '부터 아래 설정으로 바꿀까요?\n(' + f.startDate + ' 전날까지는 기존 일정 유지)\n\n' + slots.map(slotText).join('\n'))) return;
+  if (ok !== true) return ask('"' + f.title + '" 루틴을 ' + f.startDate + '부터 아래 설정으로 바꿀까요?\n(' + f.startDate + ' 전날까지는 기존 일정 유지)\n\n' + slots.map(slotText).join('\n'), function () { doUpdate(true); });
   busy($('btnUpdate'), true); msg('rMsg', '수정 중…');
   call('updateRoutine', [r.group, f], function (res) {
     busy($('btnUpdate'), false);
@@ -569,9 +608,9 @@ function doUpdate() {
   }, function (e) { busy($('btnUpdate'), false); msg('rMsg', errOf(e), 'err'); });
 }
 
-function doDeleteRoutine() {
+function doDeleteRoutine(ok) {
   var r = reg.routine;
-  if (!confirm('"' + r.title + '" 루틴을 완전히 삭제할까요?\n과거 일정을 포함해 이 루틴의 모든 반복 일정이 지워지며 되돌릴 수 없습니다.\n\n(특정 날짜 이후만 그만두려면 종료날을 정하고 수정 저장하세요)')) return;
+  if (ok !== true) return ask('"' + r.title + '" 루틴을 완전히 삭제할까요?\n과거 일정을 포함해 이 루틴의 모든 반복 일정이 지워지며 되돌릴 수 없습니다.\n\n(특정 날짜 이후만 그만두려면 종료날을 정하고 수정 저장하세요)', function () { doDeleteRoutine(true); }, true);
   busy($('btnRtDel'), true); msg('rMsg', '삭제 중…');
   call('deleteRoutine', [r.calendarId, r.group], function (res) {
     busy($('btnRtDel'), false);
@@ -682,13 +721,13 @@ function doPreview() {
   }, function (err) { busy($('btnPreview'), false); msg('dMsg', '미리보기 실패: ' + errOf(err), 'err'); });
 }
 
-function doDelete() {
+function doDelete(ok) {
   if (state.previewKey !== curKey()) { resetPreview(); return msg('dMsg', '조건이 바뀌었습니다. 다시 미리보기 하세요.', 'err'); }
   var open = !$('dEnd').value;
   var q = open
     ? $('dStart').value + ' 이후 선택한 반복 일정을 모두 삭제(반복 종료)할까요?\n(' + $('dStart').value + ' 전 일정은 유지됩니다)'
     : $('dStart').value + ' ~ ' + $('dEnd').value + ' 기간의 선택한 반복 일정을 삭제할까요?\n(다른 날짜의 반복 일정은 유지됩니다)';
-  if (!confirm(q)) return;
+  if (ok !== true) return ask(q, function () { doDelete(true); }, true);
   busy($('btnDelete'), true); msg('dMsg', '삭제 중…');
   call('deleteInstances', [$('dStart').value, $('dEnd').value, targets()], function (res) {
     busy($('btnDelete'), false); $('btnDelete').disabled = true; state.previewKey = '';
@@ -710,8 +749,8 @@ function showUndo(u, keepCard) {
   $('undoInfo').innerHTML = esc(u.at) + ' 삭제 · 기간 ' + esc(u.range) + ' · ' + u.count + '건<br>' + esc(u.titles.join(', '));
 }
 
-function doUndo() {
-  if (!confirm('마지막으로 삭제한 일정을 모두 되살릴까요?')) return;
+function doUndo(ok) {
+  if (ok !== true) return ask('마지막으로 삭제한 일정을 모두 되살릴까요?', function () { doUndo(true); });
   busy($('btnUndo'), true); msg('uMsg', '되돌리는 중…');
   call('restoreLastDelete', [], function (res) {
     busy($('btnUndo'), false);
