@@ -35,6 +35,7 @@ Mr.Music 프로젝트 허브(`Company_MyProject`)의 개발 요건, 기능별 �
 | 반복일정 | `RepeatScheduleDelete` | 요일별 시간 반복 일정(루틴) 등록·수정 + 휴가·출장 기간의 반복 일정 회차만 삭제 (GAS 웹 앱, 화면 상단에 허브 공통 메뉴 표시) | [RepeatScheduleDelete.md](RepeatScheduleDelete.md) |
 | 키움 | `Kiwoom` | 키움증권 자동 매수 | [Kiwoom.md](Kiwoom.md) |
 | 최저가 | `PriceTracking` | 식재료 네이버 최저가 자동 수집 | [PriceTracking.md](PriceTracking.md) |
+| 네이버적립 | `NaverAdv` | 네이버페이 미션 목록에서 "클릭" 배지 광고만 자동 클릭, "1회만 적립" 창 자동 닫기 (크롬 확장 프로그램 `NaverAdv/extension`) | [NaverAdv.md](NaverAdv.md) |
 | MyAI | `MyAI` | 여러 AI 답변 비교 | [MyAI.md](MyAI.md) |
 | (메뉴 없음) | `TaskCalenderAutoMove` | Google Tasks → Calendar 일정 자동 이동 (GAS) | [TaskCalenderAutoMove.md](TaskCalenderAutoMove.md) |
 | (공통) | 루트, `common` | 허브 페이지·공통 메뉴·테마 | [공통_허브.md](공통_허브.md) |

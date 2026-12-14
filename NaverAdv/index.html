@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>네이버페이 클릭 적립 도우미</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', 'Malgun Gothic', sans-serif; color: #e2e8f0; min-height: 100vh; padding: 20px;
+            background: radial-gradient(60vw 60vh at 15% 5%, rgba(99,102,241,.55), transparent 60%),
+                radial-gradient(50vw 50vh at 90% 25%, rgba(236,72,153,.45), transparent 55%),
+                linear-gradient(135deg, #0f172a, #1e1b4b);
+            background-attachment: fixed;
+        }
+        nav {
+            position: sticky; top: 0; z-index: 9999; display: flex; align-items: center; gap: 16px;
+            padding: 12px 22px; background: linear-gradient(135deg, #0f172a, #1e1b4b);
+            border-bottom: 1px solid rgba(255,255,255,.12); margin: -20px -20px 16px;
+        }
+        nav .logo { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 1.15rem; color: #fff; }
+        nav .logo .dot { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, #6366f1, #a855f7); }
+        nav .links { margin-left: auto; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+        nav a { color: #c7d2fe; text-decoration: none; font-size: .9rem; transition: .2s; }
+        nav a:hover { color: #fff; }
+
+        .container { max-width: 820px; margin: 0 auto; }
+        h1 { text-align: center; color: #fff; margin-bottom: 6px; font-weight: 800; }
+        .subtitle { text-align: center; color: #a5b4fc; margin: 0 0 22px; font-size: .9em; }
+        .card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+        .card h2 { font-size: 1.05rem; color: #fff; margin-bottom: 10px; }
+        .card ol, .card ul { padding-left: 20px; line-height: 1.8; }
+        code { background: rgba(0,0,0,.35); padding: 1px 6px; border-radius: 5px; color: #fde68a; }
+        .btn { display: inline-block; margin-top: 6px; padding: 10px 18px; border-radius: 10px; color: #fff; font-weight: 700;
+            text-decoration: none; background: #03c75a; }
+        .note { color: #a5b4fc; font-size: .88em; margin-top: 8px; }
+    </style>
+</head>
+
+<body>
+    <nav>
+        <span class="logo"><span class="dot">🟢</span> Mr.Music</span>
+        <span class="links" data-common-menu></span>
+    </nav>
+    <script src="../common/menu.js"></script>
+
+    <div class="container">
+        <h1>🟢 네이버페이 클릭 적립 도우미</h1>
+        <p class="subtitle">"클릭" 배지가 있는 광고만 자동 클릭 · 이미 적립된 광고 창은 자동으로 닫기 (크롬 확장 프로그램)</p>
+
+        <div class="card">
+            <h2>바로 가기</h2>
+            <a class="btn" target="_blank" rel="noopener"
+               href="https://point.pay.naver.com/pc/mission-detail?dataType=category&rank=17&pageKey=all&rankType=DESC&mssCode=all">네이버페이 미션(광고) 목록 열기</a>
+            <p class="note">확장 프로그램을 설치한 크롬에서 열면 화면 오른쪽 아래에 "클릭 적립 도우미" 패널이 나타납니다.</p>
+        </div>
+
+        <div class="card">
+            <h2>1. 설치 (처음 한 번)</h2>
+            <ol>
+                <li>크롬 주소창에 <code>chrome://extensions</code> 입력</li>
+                <li>오른쪽 위 <b>개발자 모드</b> 켜기</li>
+                <li><b>압축해제된 확장 프로그램을 로드합니다</b> → 이 저장소의 <code>NaverAdv\extension</code> 폴더 선택</li>
+                <li>코드를 고친 뒤에는 확장 프로그램 카드의 🔄(새로고침)을 누르고, 네이버 페이지도 새로고침</li>
+            </ol>
+            <p class="note"><b>Edge</b>도 같은 방법: <code>edge://extensions</code> → 왼쪽 아래 <b>개발자 모드</b> 켜기 →
+               <b>압축을 푼 파일 로드</b> → <code>NaverAdv\extension</code> 선택.
+               Edge 시작 때 "개발자 모드 확장 사용 안 함" 알림이 뜨면 [사용 안 함]은 누르지 마세요(확장이 꺼짐).
+               "이미 적립" 기록은 브라우저마다 따로 저장됩니다.</p>
+        </div>
+
+        <div class="card">
+            <h2>2. 팝업 허용 (처음 한 번)</h2>
+            <p>자동 클릭으로 여는 새 창은 크롬 팝업 차단에 막힐 수 있습니다.
+               처음 실행 때 주소창 오른쪽에 팝업 차단 아이콘이 보이면 <b>"point.pay.naver.com의 팝업 항상 허용"</b>을 선택하세요.</p>
+        </div>
+
+        <div class="card">
+            <h2>3. 사용</h2>
+            <ol>
+                <li>네이버에 로그인한 상태로 미션 목록 페이지를 엽니다.</li>
+                <li>오른쪽 아래 패널의 <b>▶ 시작</b>을 누릅니다.</li>
+                <li>목록을 끝까지 스크롤해 광고를 모두 불러온 뒤, <b>"클릭" 배지가 있는 광고만</b> 하나씩 클릭합니다.</li>
+                <li>열린 광고 창에 <b>"클릭 적립은 캠페인 당 1회만 적립됩니다"</b> 팝업이 뜨면 그 창을 자동으로 닫습니다.</li>
+                <li>팝업이 안 뜬 창(적립 가능)은 그대로 남겨 둡니다.
+                    <b>"적립 버튼도 자동 클릭"</b>을 켜 두면 그 창에서 "포인트 받기·적립하기" 같은 버튼을 찾아 한 번 눌러 봅니다.</li>
+                <li>이미 적립으로 확인된 광고는 제목으로 기록해 두고 다음 실행부터 건너뜁니다. 다시 시도하려면 <b>기록 지우기</b>.</li>
+            </ol>
+            <p class="note">네이버 화면 구조가 바뀌면 배지·버튼을 못 찾을 수 있습니다. 패널 로그를 보고 알려 주세요.</p>
+        </div>
+    </div>
+</body>
+
+</html>

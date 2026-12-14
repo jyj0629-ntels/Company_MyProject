@@ -29,6 +29,7 @@
           url: "https://script.google.com/macros/s/AKfycbwnaRrAXtxdOktKMhyGRgtd1QMAwSfgwRt6-aX6KmYwsSi6qLbQiVnfabbIWpN3_M95/exec" },
         { dir: "Kiwoom",        label: "키움",     icon: "🤖", title: "키움 자동매매", desc: "자동 매수 전략 실행·모니터링" },
         { dir: "PriceTracking", label: "최저가",   icon: "🛒", title: "최저가 트래커", desc: "식재료 네이버 최저가 자동 수집" },
+        { dir: "NaverAdv",      label: "네이버적립", icon: "🟢", title: "클릭 적립 도우미", desc: "네이버페이 '클릭' 광고 자동 클릭·적립 완료 창 닫기" },
         { dir: "MyAI",         label: "MyAI",     icon: "🎧", title: "MyAI",          desc: "AI 질문 비교 어시스턴트", cta: true }
     ];
 
