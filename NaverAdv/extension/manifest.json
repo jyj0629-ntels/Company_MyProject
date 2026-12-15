@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "네이버페이 클릭 적립 도우미",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "description": "네이버페이 포인트 미션 목록에서 '클릭' 적립 광고만 자동으로 클릭하고, 이미 적립된(1회만 적립) 광고 창은 자동으로 닫습니다.",
   "permissions": ["tabs", "scripting", "storage"],
   "host_permissions": ["<all_urls>"],
