@@ -16,7 +16,8 @@
         }
 
         * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', 'Malgun Gothic', sans-serif; margin: 0; padding: 20px; color: #e2e8f0; min-height: 100vh;
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif;
+            letter-spacing: -0.01em; line-height: 1.5; word-break: keep-all; font-variant-numeric: tabular-nums; margin: 0; padding: 20px; color: #e2e8f0; min-height: 100vh;
             background: radial-gradient(60vw 60vh at 15% 5%, rgba(99,102,241,.55), transparent 60%),
                 radial-gradient(50vw 50vh at 90% 25%, rgba(236,72,153,.45), transparent 55%),
                 linear-gradient(135deg, #0f172a, #1e1b4b);
@@ -77,9 +78,9 @@
         .top5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
         .tcard { background: rgba(15,23,42,.5); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 12px; cursor: pointer; }
         .tcard { position: relative; }
-        .fav-btn { background: rgba(255,255,255,.08); border: 1px solid rgba(245,158,11,.5); color: #fde68a; border-radius: 8px; padding: 3px 7px; font-size: 0.78em; font-weight: 800; cursor: pointer; white-space: nowrap; }
-        .fav-btn:hover { background: rgba(245,158,11,.25); }
-        .fav-btn.on { background: rgba(245,158,11,.22); border-color: #f59e0b; color: #fbbf24; cursor: default; }
+        .fav-btn { background: transparent; border: 1px dashed rgba(203,213,225,.6); color: #cbd5e1; border-radius: 999px; padding: 3px 10px; font-size: 0.75em; font-weight: 700; cursor: pointer; white-space: nowrap; font-family: inherit; }
+        .fav-btn:hover { border-color: #fbbf24; color: #fde68a; }
+        .fav-btn.on { background: #f59e0b; border: 1px solid #f59e0b; color: #1e1b4b; font-weight: 800; cursor: default; }
         .tcard .fav-btn { position: absolute; top: 8px; right: 8px; }
         td .fav-btn { margin-left: 6px; vertical-align: 1px; }
         .tcard.r1 { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24 inset; }
@@ -96,7 +97,7 @@
 
         /* 지도 */
         #map { height: 62vh; min-height: 380px; z-index: 0; }
-        .leaflet-popup-content { font-family: 'Segoe UI', 'Malgun Gothic', sans-serif; font-size: 0.88em; line-height: 1.55; min-width: 240px; color: #1e293b; }
+        .leaflet-popup-content { font-family: inherit; letter-spacing: -0.01em; font-size: 0.88em; line-height: 1.55; min-width: 240px; color: #1e293b; }
         .pp-name { font-weight: 800; font-size: 1.05em; color: #1e1b4b; }
         .pp-price { color: #16a34a; font-weight: 800; font-size: 1.15em; }
         .pp-calc { margin: 6px 0; padding: 6px 8px; background: #f1f5f9; border-radius: 8px; font-size: 0.92em; }
@@ -129,7 +130,7 @@
         tbody tr:hover { background: rgba(255,255,255,.06); }
         tbody tr.home td { background: rgba(147,51,234,.16); }
         tbody tr.home-last td { border-bottom: 2px solid rgba(192,132,252,.6); }
-        tbody tr.base td { box-shadow: inset 3px 0 0 #2563eb; }
+        tbody tr.base td:first-child { box-shadow: inset 3px 0 0 #2563eb; }
         td .nm { font-weight: 700; color: #fff; }
         td .ad { color: #94a3b8; font-size: 0.85em; }
         .tbl-wrap { overflow-x: auto; }
@@ -239,7 +240,7 @@
                 </div>
                 <div class="picked" id="endPicked"></div>
 
-                <div class="chips-title">자주 가는 곳 <span style="color:#64748b">(길게 누르면 출발지)</span></div>
+                <div class="chips-title">자주 가는 곳 <span style="color:#64748b">· 길게 누르면 출발</span></div>
                 <div class="chips" id="placeChips"></div>
 
                 <div class="settings">
@@ -268,7 +269,7 @@
             <div class="card-header"><span>📋 집 근처 · 6~10위</span><span class="sub" id="listSub"></span></div>
             <div class="card-body tbl-wrap">
                 <table>
-                    <thead><tr><th>#</th><th>충전소</th><th>가격</th><th>우회</th><th>통행료</th><th>총비용</th><th>기준 대비</th></tr></thead>
+                    <thead><tr><th>#</th><th>충전소</th><th>가격</th><th>우회</th><th>통행료</th><th>총비용</th><th>차액</th></tr></thead>
                     <tbody id="listBody"></tbody>
                 </table>
             </div>
@@ -293,7 +294,7 @@
 
         <!-- 5. 지도 -->
         <div class="card">
-            <div class="card-header"><span>🗺️ 지도</span><span class="sub">마커를 누르면 계산 내역</span></div>
+            <div class="card-header"><span>🗺️ 지도</span><span class="sub"></span></div>
             <div class="legend">
                 <span><i style="background:#f59e0b"></i>1위</span>
                 <span><i style="background:#059669"></i>이득</span>
@@ -311,15 +312,15 @@
             <div class="card-body">
                 <div class="tbl-wrap">
                     <table class="my-tbl">
-                        <thead><tr><th>충전소명</th><th>주소</th><th>현재가격</th><th>지도</th><th>길안내</th></tr></thead>
+                        <thead><tr><th>충전소</th><th>주소</th><th>현재가</th><th>지도</th><th>길안내</th></tr></thead>
                         <tbody id="myBody"></tbody>
                     </table>
                 </div>
                 <div class="chips-title" id="myNote" style="margin:6px 0 10px"></div>
                 <div class="chips" id="favChips"></div>
                 <div class="fav-search">
-                    <input type="text" id="favInput" placeholder="충전소 이름 검색 → 등록">
-                    <button class="btn btn-green btn-sm" type="button" id="favSearchBtn">🔍 검색</button>
+                    <input type="text" id="favInput" placeholder="충전소 이름으로 추가">
+                    <button class="btn btn-green btn-sm" type="button" id="favSearchBtn">검색</button>
                 </div>
                 <div class="fav-result" id="favResult"></div>
                 <details class="howto">
@@ -338,11 +339,11 @@
         <div class="nav-box">
             <div class="nav-title" id="navTitle"></div>
             <div class="nav-sub" id="navSub"></div>
-            <a class="btn nav-btn nav-naver" id="navNaver">🟢 네이버지도 바로가기</a>
-            <a class="btn nav-btn nav-kakao" id="navKakao">🟡 카카오맵 바로가기</a>
+            <a class="btn nav-btn nav-naver" id="navNaver">네이버지도</a>
+            <a class="btn nav-btn nav-kakao" id="navKakao">카카오맵</a>
             <div class="nav-note" id="navNote"></div>
             <div style="display:flex;gap:8px;margin-top:10px">
-                <button class="btn btn-ghost" type="button" id="navMap" style="flex:1">🗺️ 지도에서 보기</button>
+                <button class="btn btn-ghost" type="button" id="navMap" style="flex:1">지도</button>
                 <button class="btn btn-ghost" type="button" id="navClose" style="flex:1">닫기</button>
             </div>
         </div>
@@ -355,11 +356,11 @@
             <div id="liveBody"></div>
             <div class="nav-note" id="liveNote" style="margin-top:8px"></div>
             <div style="display:flex;gap:8px;margin-top:12px">
-                <button class="btn btn-ghost" type="button" id="liveRefresh" style="flex:1">🔄 새로고침</button>
-                <button class="btn btn-primary" type="button" id="liveNav" style="flex:1">🧭 길안내</button>
+                <button class="btn btn-ghost" type="button" id="liveRefresh" style="flex:1">새로고침</button>
+                <button class="btn btn-primary" type="button" id="liveNav" style="flex:1">길안내</button>
             </div>
             <div style="display:flex;gap:8px;margin-top:8px">
-                <button class="btn btn-ghost" type="button" id="liveMap" style="flex:1">🗺️ 지도에서 보기</button>
+                <button class="btn btn-ghost" type="button" id="liveMap" style="flex:1">지도</button>
                 <button class="btn btn-ghost" type="button" id="liveClose" style="flex:1">닫기</button>
             </div>
         </div>
@@ -561,7 +562,7 @@
             STATE[which] = p;
             $(which + "Input").value = p ? p.name : "";
             var el = $(which + "Picked");
-            el.textContent = p ? "✔ " + p.lat.toFixed(5) + ", " + p.lng.toFixed(5) : "";
+            el.textContent = p ? "✔ " + p.lat.toFixed(3) + ", " + p.lng.toFixed(3) : "";
             el.className = "picked" + (p ? " ok" : "");
             lsSet(LS_POINTS, { start: STATE.start, end: STATE.end });
             drawSE();
@@ -628,7 +629,7 @@
                     setPoint("start", inKorea(STATE.start) ? STATE.start : null);
                     setStatus('<span class="warn">기기의 현재 위치가 국내가 아닙니다 (' + here.lat.toFixed(4) + ", " + here.lng.toFixed(4) +
                         ") — 출발지로 쓰지 않았습니다. 출발지를 검색·🗺️지도·자주 가는 곳(길게 누르기)으로 지정하세요.</span>");
-                    myPosNote = "📍 현재 위치가 국내가 아니어서 등록 순으로 표시"; renderFavChips();
+                    myPosNote = "등록 순"; renderFavChips();
                     return;
                 }
                 setPoint("start", { name: "현재 위치", lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6) });
@@ -636,7 +637,7 @@
                 if (!auto) setStatus("현재 위치를 출발지로 지정했습니다.");
             }, function (e) {
                 if (STATE.start) setPoint("start", STATE.start);   // 표시 복구
-                if (!MYPOS) { myPosNote = "📍 현재 위치를 못 읽어 등록 순으로 표시"; renderFavChips(); }
+                if (!MYPOS) { myPosNote = "등록 순"; renderFavChips(); }
                 setStatus('<span class="err">현재 위치를 가져오지 못했습니다' + (e.code === 1 ? " (위치 권한 거부 — 브라우저 설정에서 허용)" : "") +
                     ". 📍현재를 다시 누르거나 출발지를 직접 입력하세요.</span>");
             }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
@@ -725,7 +726,7 @@
         }
         function pushPref(name, value) {
             if (!CFG.GAS_URL || !CFG.OPINET_KEY) return Promise.resolve();
-            syncNote("☁ 저장 중...");
+            syncNote("☁ 저장 중");
             return fetch(CFG.GAS_URL, {
                 method: "POST",
                 headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -733,10 +734,10 @@
             }).then(function (r) { return r.json(); }).then(function (d) {
                 if (!d || d.error) throw new Error(d && d.error || "응답 없음");
                 syncOk = true;
-                syncNote("☁ 공용 저장됨 " + fmtTime(d.updated));
+                syncNote("☁ 저장 " + fmtTime(d.updated));
             }).catch(function (e) {
                 syncOk = false;
-                syncNote("☁ 공용 저장 실패 — 이 기기에만 저장됨 (" + e.message + ")", true);
+                syncNote("☁ 저장 실패", true); $("syncInfo").title = e.message;
             });
         }
         function pullPrefs() {
@@ -749,11 +750,11 @@
                 });
                 upload.forEach(function (name) { pushPref(name, lsGet(SYNC_KEYS[name])); });
                 syncOk = true;
-                syncNote("☁ 공용 목록 불러옴 " + fmtTime(new Date().toISOString()));
+                syncNote("☁ 동기화 " + fmtTime(new Date().toISOString()));
                 applyPrefs();
             }).catch(function (e) {
                 syncOk = false;
-                syncNote("☁ 공용 목록을 못 불러옴 — 이 기기 저장값 표시 (" + e.message + ")", true);
+                syncNote("☁ 동기화 실패", true); $("syncInfo").title = e.message;
             });
         }
         function applyPrefs() {
@@ -768,7 +769,7 @@
         });
 
         function showQuota(d) {
-            if (d && d.quotaUsed != null) $("quotaInfo").textContent = "오피넷 오늘 사용 " + d.quotaUsed + " / " + d.quotaLimit;
+            if (d && d.quotaUsed != null) $("quotaInfo").textContent = "API " + d.quotaUsed + "/" + d.quotaLimit;
         }
 
         // ===================================================================
@@ -784,7 +785,7 @@
         var LS_MYLIVE = "lpg2_mylive";     // 내 충전소 마지막 가격 {id: row} (열자마자 표시용)
         var MYLIVE = lsGet(LS_MYLIVE) || {};
         var SESSION_ID = Date.now();       // 이번에 연 페이지에서 받은 가격인지 구분 (이전 값은 노란색)
-        var MYPOS = null, myPosNote = "📍 현재 위치 확인 중...", myAsked = {}, myLoading = false, myTimer = null;
+        var MYPOS = null, myPosNote = "위치 확인 중", myAsked = {}, myLoading = false, myTimer = null;
         var layerMy = L.layerGroup().addTo(map);
 
         function myStations() {
@@ -798,7 +799,7 @@
             if (s.icon !== "🏠") {
                 // ⭐: 오피넷 절약 — 이번에 연 페이지에서 눌러서 받은 가격만 표시 (누르기 전에는 [💰 조회] 버튼)
                 if (myBusy[s.id]) return '<span class="pr none">⏳</span>';
-                if (!lv || lv.session !== SESSION_ID) return '<button class="btn btn-ghost btn-sm" type="button" data-act="fetch" data-id="' + esc(s.id) + '" title="누르면 오피넷 현재가 조회 (1건, 10분 안 재조회는 0건)">💰 조회</button>';
+                if (!lv || lv.session !== SESSION_ID) return '<button class="btn btn-ghost btn-sm" type="button" data-act="fetch" data-id="' + esc(s.id) + '" title="누르면 현재가 조회">조회</button>';
                 if (!(lv.price > 0)) return '<span class="pr none" data-act="fetch" data-id="' + esc(s.id) + '" title="다시 조회">조회 실패 ↻</span>';
             }
             if (!lv) return '<span class="pr none">' + (myLoading ? "⏳" : "-") + "</span>";
@@ -808,10 +809,10 @@
                 (old ? "이전 조회값 " : "") + esc(fmtTime(lv.fetchedAt)) + ' — 누르면 상세·새로고침">' + num(lv.price) + "원</span>";
             // 차액: 🏠 기준 2곳 중 최저가 대비 (⭐만, 🏠는 최저가 쪽에 "기준" 표시)
             if (base) {
-                if (s.icon === "🏠") { if (s.id === base.id) html += '<div class="df eq">최저 기준</div>'; }
+                if (s.icon === "🏠") { if (s.id === base.id) html += '<div class="df eq">기준</div>'; }
                 else {
                     var d = lv.price - base.price;
-                    html += d === 0 ? '<div class="df eq">기준과 같음</div>'
+                    html += d === 0 ? '<div class="df eq">같음</div>'
                         : '<div class="df ' + (d < 0 ? "dn" : "up") + '" title="기준 ' + esc(base.name) + " " + num(base.price) + '원 대비">' + (d < 0 ? "▼" : "▲") + num(Math.abs(d)) + "원</div>";
                 }
             }
@@ -819,7 +820,7 @@
         }
         function myRowHtml(s, base, cls) {
             return '<tr class="' + (cls || "") + '">' +
-                '<td><div class="nm"' + (s.icon !== "🏠" ? ' data-act="fetch" data-id="' + esc(s.id) + '" style="cursor:pointer" title="누르면 현재가 조회"' : "") + ">" + s.icon + " " + esc(s.name) +
+                '<td><div class="nm"' + (s.icon !== "🏠" ? ' data-act="fetch" data-id="' + esc(s.id) + '" style="cursor:pointer" title="' + esc(s.name) + ' — 누르면 현재가"' : ' title="' + esc(s.name) + '"') + ">" + s.icon + " " + esc(nm(s.name)) +
                 (s.fi != null ? '<span class="x" data-act="del" data-id="' + esc(s.id) + '" title="내 충전소에서 삭제">×</span>' : "") + "</div>" +
                 (s.dist != null ? '<div class="dist">' + km(s.dist) + "</div>" : "") + "</td>" +
                 '<td class="ad">' + esc(s.addr || "") + "</td>" +
@@ -847,10 +848,9 @@
             });
             if (homeRows.length) homeRows[homeRows.length - 1] = homeRows[homeRows.length - 1].replace('<tr class="home">', '<tr class="home home-last">');
             var html = homeRows.join("") + favs.map(function (s) { return myRowHtml(s, base, ""); }).join("");
-            if (!favs.length) html += '<tr><td colspan="5" style="color:#94a3b8">⭐ 등록된 충전소가 없습니다. 아래에서 이름으로 검색해 등록하세요.</td></tr>';
+            if (!favs.length) html += '<tr><td colspan="5" style="color:#94a3b8">⭐ 아래에서 검색해 추가하세요</td></tr>';
             $("myBody").innerHTML = html;
-            $("myNote").textContent = "🏠 기준 2곳" + (base ? " 최저 " + num(base.price) + "원 대비 차액(▼ 더 쌈 / ▲ 더 비쌈)" : "") +
-                " · ⭐ " + (MYPOS ? "현재 위치에서 가까운 순" : myPosNote) + " · ⭐ 이름이나 💰 조회를 누르면 현재가(오피넷 1건) · 가격을 누르면 상세";
+            $("myNote").textContent = (base ? "▼ 쌈 ▲ 비쌈 (기준 " + num(base.price) + "원)" : "▼ 쌈 ▲ 비쌈") + " · ⭐ " + (MYPOS ? "가까운 순" : myPosNote);
 
             var v1 = lsGet(LS_V1_FAVS);
             $("favChips").innerHTML = (Array.isArray(v1) && v1.length && !lsGet("lpg2_v1_imported"))
@@ -903,8 +903,8 @@
                 var lv = MYLIVE[s.id], isMin = base && base.id === s.id;
                 var pr = lv && lv.price > 0 ? num(lv.price) + "원" : (myLoading ? "⏳" : "-");
                 var old = lv && lv.price > 0 && (lv._cached || lv.session !== SESSION_ID);
-                return '<span class="bs' + (isMin ? " min" : "") + '" data-bid="' + esc(s.id) + '" title="누르면 상세·새로고침">' + esc(s.name) +
-                    '<b' + (old ? ' style="color:#fbbf24;font-weight:600"' : "") + ">" + pr + "</b>" + (isMin ? '<span class="mn">최저</span>' : "") + "</span>";
+                return '<span class="bs' + (isMin ? " min" : "") + '" data-bid="' + esc(s.id) + '" title="' + esc(s.name) + ' — 누르면 상세">' + esc(nm(s.name)) +
+                    '<b' + (old ? ' style="color:#fbbf24;font-weight:600"' : "") + ">" + pr + "</b>" + (isMin ? '<span class="mn">기준</span>' : "") + "</span>";
             }).join("");
             if (!homes.length) html += '<span style="color:#94a3b8">위치 확인 중...</span>';
             $("baseStations").innerHTML = html;
@@ -923,7 +923,7 @@
             var mk = L.marker([s.lat, s.lng], {
                 icon: L.divIcon({ className: "", html: '<div class="pm home">' + s.icon + " " + price + "</div>", iconSize: [0, 0] }),
                 zIndexOffset: 2000
-            }).bindPopup('<div class="pp-name">' + s.icon + " " + esc(s.name) + "</div>" + (price ? '<div class="pp-price">' + price + "원/L</div>" : "") +
+            }).bindPopup('<div class="pp-name">' + s.icon + " " + esc(nm(s.name)) + "</div>" + (price ? '<div class="pp-price">' + price + "원/L</div>" : "") +
                 '<div style="color:#64748b;font-size:.85em">' + esc(s.addr || "") + "</div>").addTo(layerMy);
             $("map").scrollIntoView({ behavior: "smooth", block: "center" });
             map.setView([s.lat, s.lng], Math.max(map.getZoom(), 14));
@@ -932,7 +932,7 @@
         function navToMy(s) {
             if (!s || !s.lat) return;
             var lv = MYLIVE[s.id];
-            openNavFor(s, s.icon + " " + s.name, (lv && lv.price > 0 ? num(lv.price) + "원/L<br>" : "") + esc(s.addr || ""));
+            openNavFor(s, s.icon + " " + nm(s.name), (lv && lv.price > 0 ? num(lv.price) + "원/L<br>" : "") + esc(s.addr || ""));
         }
         $("myBody").addEventListener("click", function (e) {
             var t = e.target.closest("[data-act]");
@@ -953,10 +953,10 @@
 
         function addFav(st) {
             var list = getFavs();
-            if (list.some(function (f) { return f.id === st.id; })) { setStatus("이미 등록된 충전소입니다: " + esc(st.name)); return; }
+            if (list.some(function (f) { return f.id === st.id; })) { setStatus("이미 등록됨: " + esc(nm(st.name))); return; }
             list.push({ id: st.id, name: st.name, brand: st.brand || "", addr: st.addr || "", x: st.x, y: st.y });
             saveFavs(list);
-            setStatus("⭐ ‘" + esc(st.name) + "’을(를) 내 충전소에 등록했습니다.");
+            setStatus("⭐ 추가: " + esc(nm(st.name)));
         }
 
         $("favSearchBtn").addEventListener("click", favSearch);
@@ -969,7 +969,7 @@
                 var rows = (d.rows || []).filter(function (r) { return r.x && r.y; });
                 if (!rows.length) { $("favResult").innerHTML = '<div style="color:#94a3b8">LPG 충전소 검색 결과가 없습니다</div>'; return; }
                 $("favResult").innerHTML = rows.map(function (r, i) {
-                    return '<div><span><b>' + esc(r.name) + '</b> <span class="ad">' + esc(brandName(r.brand)) + " · " + esc(r.addr) + '</span></span><button class="btn btn-green btn-sm" type="button" data-ai="' + i + '">＋등록</button></div>';
+                    return '<div><span><b>' + esc(r.name) + '</b> <span class="ad">' + esc(brandName(r.brand)) + " · " + esc(r.addr) + '</span></span><button class="btn btn-green btn-sm" type="button" data-ai="' + i + '">+ 추가</button></div>';
                 }).join("");
                 $("favResult").querySelectorAll("[data-ai]").forEach(function (b) {
                     b.addEventListener("click", function () { var st = rows[Number(b.getAttribute("data-ai"))]; addFav(st); $("favResult").innerHTML = '<div style="color:#86efac">⭐ 등록됨: ' + esc(st.name) + "</div>"; $("favInput").value = ""; });
@@ -1125,7 +1125,7 @@
         // 국내(남한·제주) 좌표인지 — PC 위치가 해외(IP·Wi-Fi 추정)로 잡히면 경로 계산이 실패하므로 막음
         function inKorea(p) { return !!p && p.lat >= 33 && p.lat <= 38.7 && p.lng >= 124.5 && p.lng <= 131.9; }
         function run() {
-            if (!STATE.start || !STATE.end) { setStatus('<span class="err">출발지와 도착지를 지정하세요. (검색 결과에서 선택하거나 🗺️로 지도에서 선택)</span>'); return; }
+            if (!STATE.start || !STATE.end) { setStatus('<span class="err">출발지와 도착지를 지정하세요</span>'); return; }
             var bad = [["출발지", STATE.start], ["도착지", STATE.end]].filter(function (x) { return !inKorea(x[1]); });
             if (bad.length) {
                 setStatus('<span class="err">' + bad.map(function (x) { return x[0] + "(" + esc(x[1].name) + " · " + x[1].lat.toFixed(4) + ", " + x[1].lng.toFixed(4) + ")"; }).join(", ") +
@@ -1136,16 +1136,16 @@
             var btn = $("runBtn");
             btn.disabled = true;
             STATE.baseId = null;
-            var log = [];
+            var log = [], warns = [];
             function step(t) { log.push(t); setStatus(log.join("<br>")); }
             function upd(t) { log[log.length - 1] = t; setStatus(log.join("<br>")); }
 
             var route, home = [], favs = getFavs().map(withWgs);
-            step("① 기본 경로 계산 중...");
+            step("경로 계산 중…");
             osrmRoute([STATE.start, STATE.end], true).then(function (r) {
                 route = r;
-                upd("① 기본 경로 " + km(r.distKm) + " (약 " + Math.round(r.durMin) + "분) · 고속도로 " + km(r.hwKm, 0) + " · 통행료(정가 추정) " + won(r.toll));
-                return ensureHome().catch(function (e) { step('<span class="warn">🏠 집 근처 충전소 위치 확인 실패: ' + esc(e.message) + "</span>"); return getHome(); });
+                upd("경로 " + km(r.distKm, 0) + " · " + Math.round(r.durMin) + "분");
+                return ensureHome().catch(function (e) { warns.push("🏠 위치 확인 실패"); step('<span class="warn">🏠 위치 확인 실패</span>'); return getHome(); });
             }).then(function (h) {
                 home = (h || []).map(withWgs);
                 var line = resample(route.line, 0.5);
@@ -1159,7 +1159,7 @@
                     var c = { lat: s[2], lng: s[3] };
                     if (probe.some(function (p) { return haversine(p, c) <= s[4] + set.radius; })) sidos.push(s[0]);
                 });
-                step("② 충전소 가격 조회 중... (경로 지점·내 충전소 " + pts.length + "곳, 시도 " + sidos.length + "곳)");
+                step("가격 조회 중…");
                 return gas({ action: "corridor", sidos: sidos.join(","), pts: pts.join(";") }).then(function (d) { return { d: d, line: line }; });
             }).then(function (o) {
                 var d = o.d, line = o.line;
@@ -1176,7 +1176,9 @@
                 }).filter(function (s) { return s.home || (s.fav && s.off <= FAV_RANGE_KM) || s.off <= set.radius; });
                 var missing = home.concat(favs.filter(function (f) { return f.lat && distToRoute(f, line) <= FAV_RANGE_KM; }))
                     .filter(function (f) { return !list.some(function (s) { return s.id === f.id; }); }).map(function (f) { return f.name; });
-                upd("② 후보 " + list.length + "곳 (" + note + ")" + (missing.length ? ' · <span class="warn">가격 확인 안 됨: ' + esc(missing.join(", ")) + "</span>" : ""));
+                if (d.quota) warns.push("API 한도 도달");
+                if (missing.length) warns.push("가격 없음: " + missing.map(nm).join(", "));
+                upd("후보 " + list.length + "곳");
                 if (!list.length) throw new Error("경로 주변에 가격 정보가 있는 LPG 충전소가 없습니다.");
 
                 var keep = list.filter(function (s) { return s.home || s.fav; });
@@ -1187,7 +1189,7 @@
                     others = others.slice(0, MAX_TABLE - keep.length);
                 }
                 list = keep.concat(others);
-                step("③ 충전소 경유 도로 거리 계산 중...");
+                step("경유 거리 계산 중…");
                 return osrmTable(STATE.start, STATE.end, list).then(function (dist) {
                     list.forEach(function (s, i) { s.dS = dist[i].dS; s.dE = dist[i].dE; });
                     list = list.filter(function (s) { return s.dS != null && s.dE != null; });
@@ -1198,16 +1200,16 @@
                     ranked.slice(0, TOLL_TOP).concat(list.filter(function (s) { return s.home || s.fav; })).forEach(function (s) {
                         if (!pick[s.id]) { pick[s.id] = true; targets.push(s); }
                     });
-                    upd("③ 경유 거리 계산 완료 (" + list.length + "곳)");
-                    step("④ 통행료 계산 중... (0/" + targets.length + ")");
+                    upd("경유 거리 계산 완료");
+                    step("통행료 계산 중… 0/" + targets.length);
                     var done = 0;
                     return mapLimit(targets, 4, function (s) {
                         return osrmRoute([STATE.start, s, STATE.end], false).then(function (v) {
-                            done++; upd("④ 통행료 계산 중... (" + done + "/" + targets.length + ")");
+                            done++; upd("통행료 계산 중… " + done + "/" + targets.length);
                             s.via = { dist: v.distKm, toll: v.toll, segs: v.tollSegs };
                         });
                     }).then(function () {
-                        upd("④ 통행료 계산 완료 (" + targets.filter(function (s) { return s.via; }).length + "곳)");
+                        setStatus("✔ " + km(route.distKm, 0) + " · 후보 " + list.length + "곳" + (warns.length ? ' · <span class="warn">' + esc(warns.join(" · ")) + "</span>" : ""));
                         STATE.result = {
                             v: RESULT_VER,
                             updated: d.updated || new Date().toISOString(),
@@ -1273,16 +1275,22 @@
         //  표시
         // ===================================================================
         function saveHtml(v) {
-            if (Math.abs(v) < 1) return '<span class="save zero">기준과 같음</span>';
-            return v > 0 ? '<span class="save plus">' + won(v) + " 절약</span>" : '<span class="save minus">' + won(-v) + " 손해</span>";
+            if (Math.abs(v) < 1) return '<span class="save zero">같음</span>';
+            return v > 0 ? '<span class="save plus">▼' + won(v) + "</span>" : '<span class="save minus">▲' + won(-v) + "</span>";
         }
         // ⭐ 즐겨찾기 추가 버튼 (Top5 카드 오른쪽 위·표) — 이미 등록된 곳은 "⭐ 등록됨"
         function favBtnHtml(r) {
             if (r.home) return "";
             var on = getFavs().some(function (f) { return f.id === r.id; });
-            return on ? '<span class="fav-btn on" data-fav="" title="내 즐겨찾기에 등록되어 있음">⭐ 등록됨</span>'
-                      : '<button type="button" class="fav-btn" data-fav="' + esc(r.id) + '" title="내 즐겨찾기(⛽ 내 충전소)에 추가">☆ 즐겨찾기</button>';
+            return on ? '<span class="fav-btn on" data-fav="" title="내 충전소에 등록됨">★ 등록</span>'
+                      : '<button type="button" class="fav-btn" data-fav="' + esc(r.id) + '" title="내 충전소에 추가">+ 즐겨찾기</button>';
         }
+        // 화면용 짧은 이름: 뒤에 붙는 법인명·괄호 제거 (예: "복지신정충전소 ㈜서울개인택시복지법인" → "복지신정충전소")
+        function nm(n) {
+            var t = String(n || "").replace(/\s*\([^)]*\)/g, "").replace(/\s*(㈜|주식회사)\S*/g, "").trim();
+            return t || String(n || "");
+        }
+        function homeTag(r) { return r.home ? "🏠 " : ""; }
         function tag(r) { return (r.home ? "🏠 " : "") + (r.fav ? "⭐ " : ""); }
         function naviLinks(r) {
             var R = STATE.result;
@@ -1295,7 +1303,7 @@
         function popupHtml(r, C, rank) {
             var R = STATE.result, set = C.set, isBase = r.id === C.base.id;
             var isFav = getFavs().some(function (f) { return f.id === r.id; });
-            return '<div class="pp-name">' + (rank ? rank + "위 · " : "") + tag(r) + esc(r.name) + ' <span style="color:#64748b;font-weight:600;font-size:.85em">' + esc(brandName(r.brand)) + "</span></div>" +
+            return '<div class="pp-name">' + (rank ? rank + "위 · " : "") + tag(r) + esc(nm(r.name)) + ' <span style="color:#64748b;font-weight:600;font-size:.85em">' + esc(brandName(r.brand)) + "</span></div>" +
                 '<div class="pp-price">' + num(r.price) + "원/L</div>" +
                 '<div style="color:#64748b;font-size:.85em">' + esc(r.addr || "") + "</div>" +
                 '<div class="pp-calc">' +
@@ -1333,9 +1341,7 @@
                 e.stopPropagation();
                 var id = b.getAttribute("data-fav");
                 if (!id) return;
-                var s = STATE.result && STATE.result.stations.filter(function (x) { return x.id === id; })[0];
                 favFromMap(id);
-                if (s) setStatus("⭐ 내 즐겨찾기에 추가했습니다: " + esc(s.name));
             });
         });
         function renderAll(fit) {
@@ -1371,17 +1377,17 @@
 
             // Top5
             $("topCard").style.display = "";
-            $("routeInfo").textContent = km(R.D0) + " · 가격 " + fmtTime(R.updated);
+            $("routeInfo").textContent = km(R.D0, 0) + " · " + fmtTime(R.updated);
             var baseLabel = C.baseKind === "manual" ? ' <button class="btn btn-ghost btn-sm" type="button" onclick="setBase(null)">자동</button>' : "";
-            $("baseInfo").innerHTML = "기준 <b>" + tag(C.base) + esc(C.base.name) + "</b> " + num(C.base.price) + "원 · 총 " + won(C.base.total) + baseLabel +
-                ' <span style="color:#64748b">· ' + C.set.eff + "km/L · " + C.set.fill + "L · 할인 " + C.set.tollDisc + "%</span>";
+            $("baseInfo").innerHTML = "기준 <b>" + homeTag(C.base) + esc(nm(C.base.name)) + "</b> 총 " + won(C.base.total) + baseLabel +
+                ' <span style="color:#64748b">· ▼ 쌈 ▲ 비쌈</span>';
             $("top5").innerHTML = ranked.slice(0, TOP_CARDS).map(function (r, i) {
                 return '<div class="tcard' + (i === 0 ? " r1" : "") + '" data-id="' + esc(r.id) + '">' + favBtnHtml(r) +
                     '<div class="rk">' + (i + 1) + "위</div>" +
-                    '<div class="nm">' + tag(r) + esc(r.name) + "</div>" +
+                    '<div class="nm">' + homeTag(r) + esc(nm(r.name)) + "</div>" +
                     '<div class="pr">' + num(r.price) + '<span style="font-size:.6em;color:#94a3b8">원/L</span></div>' +
-                    '<div class="meta">우회 +' + km(r.detour) + " · 통행료 " + won(r.toll) + "<br>총비용 " + won(r.total) + "</div>" +
-                    '<div style="margin-top:4px">' + (r.id === C.base.id ? '<span class="save zero">비교 기준</span>' : saveHtml(r.save)) + "</div></div>";
+                    '<div class="meta">우회 +' + km(r.detour) + " · 총 " + won(r.total) + "</div>" +
+                    '<div style="margin-top:4px">' + (r.id === C.base.id ? '<span class="save zero">기준</span>' : saveHtml(r.save)) + "</div></div>";
             }).join("") || '<div class="base-info">통행료까지 계산된 후보가 없습니다.</div>';
             $("top5").querySelectorAll(".tcard").forEach(function (c) { c.addEventListener("click", function (e) { if (e.target.closest(".fav-btn")) return; openNav(c.getAttribute("data-id"), C); }); });
 
@@ -1391,7 +1397,7 @@
             function rowHtml(r, label, extraCls) {
                 return '<tr data-id="' + esc(r.id) + '" class="' + (extraCls || "") + (r.id === C.base.id ? " base" : "") + '">' +
                     "<td>" + label + "</td>" +
-                    '<td><div class="nm">' + tag(r) + esc(r.name) + favBtnHtml(r) + '</div><div class="ad">' + esc(brandName(r.brand)) + (r.addr ? " · " + esc(r.addr) : "") + "</div></td>" +
+                    '<td><div class="nm" title="' + esc(r.name + " · " + (r.addr || "")) + '">' + esc(nm(r.name)) + favBtnHtml(r) + "</div></td>" +
                     "<td><b>" + num(r.price) + "</b></td>" +
                     "<td>+" + r.detour.toFixed(1) + "</td>" +
                     "<td>" + num(r.toll) + "</td>" +
@@ -1450,7 +1456,7 @@
         function openNav(id, C) {
             var r = (C || compute()).rows.filter(function (x) { return x.id === id; })[0];
             if (!r) return;
-            openNavFor(r, tag(r) + r.name, num(r.price) + "원/L · 총 " + won(r.total) + "<br>" + esc(r.addr || ""));
+            openNavFor(r, homeTag(r) + nm(r.name), num(r.price) + "원 · 총 " + won(r.total));
         }
         // r: {id, name, lat, lng} — 계산 결과에 없는 충전소(내 충전소 팝업)도 길안내 가능
         function openNavFor(r, title, subHtml) {
@@ -1463,10 +1469,10 @@
             if (IS_MOBILE) {
                 // 휴대폰: 바로 누를 수 있게 (앱이 단말 GPS로 현재 위치 출발). GPS를 받으면 카카오맵 출발 좌표도 채움
                 setNavLinks(r, null);
-                $("navNote").textContent = "출발: 현재 위치(GPS) → 도착: " + r.name;
+                $("navNote").textContent = "현재 위치에서 출발";
             } else {
                 navReady(false);
-                $("navNote").textContent = "📍 현재 위치 확인 중... (위치 권한을 허용하세요)";
+                $("navNote").textContent = "현재 위치 확인 중…";
             }
 
             function done(from, note) {
@@ -1477,17 +1483,17 @@
                 $("navNote").textContent = note;
             }
             function fail(why) {
-                if (IS_MOBILE) { done(null, "출발: 현재 위치(GPS, 앱에서 확인) → 도착: " + r.name); return; }
+                if (IS_MOBILE) { done(null, "현재 위치에서 출발"); return; }
                 var st = STATE.result && STATE.result.start;   // PC(시험용)만 입력한 출발지로 대체
-                if (st) done({ name: st.name, lat: st.lat, lng: st.lng }, "현재 위치를 못 읽어(" + why + ") 입력한 출발지 '" + st.name + "'로 안내");
-                else done(null, "현재 위치를 못 읽었습니다 (" + why + ")");
+                if (st) done({ name: st.name, lat: st.lat, lng: st.lng }, "출발: " + st.name + " (" + why + ")");
+                else done(null, "현재 위치 확인 실패 (" + why + ")");
             }
             // 권한 창을 무시하는 등 응답이 없을 때 대비
             var timer = setTimeout(function () { fail("응답 없음"); }, 12000);
             if (!navigator.geolocation) { fail("위치 기능 없음"); return; }
             navigator.geolocation.getCurrentPosition(function (pos) {
                 done({ name: "현재 위치", lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6) },
-                    "출발: 📍 현재 위치 → 도착: " + r.name);
+                    "현재 위치에서 출발");
             }, function (e) { fail(e.code === 1 ? "위치 권한 거부" : "위치 확인 실패"); },
             { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
         }
@@ -1509,13 +1515,13 @@
         }
         function openLive(st, icon) {
             liveSt = withWgs(st); liveIcon = icon;
-            $("liveTitle").innerHTML = icon + " " + esc(st.name) + ' <span style="color:#94a3b8;font-weight:600;font-size:.7em">' + esc(brandName(st.brand)) + "</span>";
+            $("liveTitle").innerHTML = icon + " " + esc(nm(st.name)) + ' <span style="color:#94a3b8;font-weight:600;font-size:.7em">' + esc(brandName(st.brand)) + "</span>";
             $("liveModal").classList.add("on");
             loadLive(false);
         }
         function loadLive(fresh) {
             var st = liveSt, seq = ++liveSeq;
-            $("liveBody").innerHTML = '<div class="lp-load">⏳ 오피넷에서 현재 가격을 불러오는 중...</div>';
+            $("liveBody").innerHTML = '<div class="lp-load">⏳ 조회 중…</div>';
             $("liveNote").textContent = "";
             $("liveRefresh").disabled = true;
             var p = { action: "live", id: st.id };
@@ -1527,13 +1533,13 @@
                     ? '<div class="lp-price">' + num(d.price) + "<small> 원/L</small></div>"
                     : '<div class="lp-price" style="font-size:1.3em;color:#fca5a5">LPG 가격 정보 없음</div>';
                 var tr = fmtTrade(d.tradeDt, d.tradeTm);
-                if (tr) html += '<div class="lp-row">🕒 가격 기준 ' + tr + " (오피넷 신고)</div>";
+                if (tr) html += '<div class="lp-row">' + tr + " 기준</div>";
                 // 마지막 계산 결과의 가격과 비교
                 var old = STATE.result && STATE.result.stations && STATE.result.stations.filter(function (x) { return x.id === st.id; })[0];
                 if (old && old.price > 0 && d.price > 0) {
                     var diff = d.price - old.price;
-                    html += '<div class="lp-row">마지막 계산 때 ' + num(old.price) + "원 → " +
-                        (diff === 0 ? "변동 없음" : '<span class="' + (diff > 0 ? "up" : "down") + '">' + (diff > 0 ? "▲" : "▼") + num(Math.abs(diff)) + "원</span>") + "</div>";
+                    html += '<div class="lp-row">계산 때 대비 ' +
+                        (diff === 0 ? "같음" : '<span class="' + (diff > 0 ? "up" : "down") + '">' + (diff > 0 ? "▲" : "▼") + num(Math.abs(diff)) + "원</span>") + "</div>";
                 }
                 html += '<div class="lp-row" style="margin-top:6px;color:#94a3b8">' + esc(d.addr || st.addr || "") + "</div>";
                 if (d.tel) html += '<div class="lp-row">📞 <a href="tel:' + esc(d.tel.replace(/[^\d-]/g, "")) + '">' + esc(d.tel) + "</a></div>";
@@ -1541,8 +1547,8 @@
                 if (d.price > 0) { d.session = SESSION_ID; MYLIVE[st.id] = d; lsSet(LS_MYLIVE, MYLIVE); renderFavChips(); }
                 var when = d.fetchedAt ? fmtTime(d.fetchedAt) : "";
                 $("liveNote").innerHTML = d._cached
-                    ? '<span style="color:#fbbf24">⚠ 지금 조회 실패' + (d.quota ? "(한도 초과)" : "") + " — 마지막 저장값 (" + esc(when) + " 조회)</span>"
-                    : (d.fromCache ? "조회 " + esc(when) + " (10분 안 재사용 · 🔄로 다시 조회)" : "방금 조회 " + esc(when));
+                    ? '<span style="color:#fbbf24">⚠ 조회 실패 · ' + esc(when) + " 값</span>"
+                    : "조회 " + esc(when);
             }).catch(function (e) {
                 if (seq !== liveSeq) return;
                 $("liveBody").innerHTML = '<div class="lp-load" style="color:#f87171">가격 조회 실패: ' + esc(e.message) + "</div>";
@@ -1557,7 +1563,7 @@
             var st = liveSt;
             if (!st || !st.lat) { $("liveNote").textContent = "위치 정보가 없어 길안내를 열 수 없습니다."; return; }
             closeLive();
-            openNavFor(st, liveIcon + " " + st.name, esc(st.addr || ""));
+            openNavFor(st, liveIcon + " " + nm(st.name), esc(st.addr || ""));
         });
 
         function focusStation(id) {
@@ -1579,7 +1585,7 @@
             if (last && last.v === RESULT_VER && last.stations && last.stations.length) {
                 STATE.result = last;
                 renderAll(true);
-                setStatus("마지막 계산 결과(" + fmtTime(last.updated) + " 가격)를 표시합니다. 새로 계산하려면 [찾기]를 누르세요.");
+                setStatus("마지막 결과 · " + fmtTime(last.updated));
             }
             pullPrefs().then(function () { return ensureHome().catch(function () {}); }).then(loadMyLive);   // ☁ 공용 저장값 → 🏠 위치 → ⛽ 내 충전소 가격
             locateStart(true);   // 출발지는 항상 현재 위치로
