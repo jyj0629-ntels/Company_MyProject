@@ -138,6 +138,10 @@
         .my-tbl .pr.old { color: #fbbf24; }
         .my-tbl .pr.none { color: #94a3b8; text-decoration: none; }
         .my-tbl .ib { padding: 6px 9px; font-size: 1em; }
+        .my-tbl .df { font-size: 0.78em; font-weight: 800; margin-top: 2px; }
+        .my-tbl .df.dn { color: #4ade80; }
+        .my-tbl .df.up { color: #f87171; }
+        .my-tbl .df.eq { color: #c4b5fd; }
         @media (max-width: 640px) {   /* 휴대폰: 5칸이 한 화면에 들어오게 */
             .my-tbl th, .my-tbl td { padding: 8px 4px; }
             .my-tbl td:first-child { white-space: normal; min-width: 84px; }
@@ -767,35 +771,58 @@
             getFavs().forEach(function (f, i) { if (!seen[f.id]) { seen[f.id] = 1; out.push(withWgs(Object.assign({ icon: "⭐", fi: i }, f))); } });
             return out;
         }
-        function myPriceHtml(s) {
+        function myPriceHtml(s, base) {
             var lv = MYLIVE[s.id];
             if (!lv) return '<span class="pr none">' + (myLoading ? "⏳" : "-") + "</span>";
             if (!(lv.price > 0)) return '<span class="pr none" data-act="live" data-id="' + esc(s.id) + '">조회 실패</span>';
             var old = lv._cached || lv.session !== SESSION_ID;
-            return '<span class="pr' + (old ? " old" : "") + '" data-act="live" data-id="' + esc(s.id) + '" title="' +
+            var html = '<span class="pr' + (old ? " old" : "") + '" data-act="live" data-id="' + esc(s.id) + '" title="' +
                 (old ? "이전 조회값 " : "") + esc(fmtTime(lv.fetchedAt)) + ' — 누르면 상세·새로고침">' + num(lv.price) + "원</span>";
+            // 차액: 🏠 기준 2곳 중 최저가 대비 (⭐만, 🏠는 최저가 쪽에 "기준" 표시)
+            if (base) {
+                if (s.icon === "🏠") { if (s.id === base.id) html += '<div class="df eq">최저 기준</div>'; }
+                else {
+                    var d = lv.price - base.price;
+                    html += d === 0 ? '<div class="df eq">기준과 같음</div>'
+                        : '<div class="df ' + (d < 0 ? "dn" : "up") + '" title="기준 ' + esc(base.name) + " " + num(base.price) + '원 대비">' + (d < 0 ? "▼" : "▲") + num(Math.abs(d)) + "원</div>";
+                }
+            }
+            return html;
         }
+        function myRowHtml(s, base, cls) {
+            return '<tr class="' + (cls || "") + '">' +
+                '<td><div class="nm">' + s.icon + " " + esc(s.name) +
+                (s.fi != null ? '<span class="x" data-act="del" data-id="' + esc(s.id) + '" title="내 충전소에서 삭제">×</span>' : "") + "</div>" +
+                (s.dist != null ? '<div class="dist">' + km(s.dist) + "</div>" : "") + "</td>" +
+                '<td class="ad">' + esc(s.addr || "") + "</td>" +
+                "<td>" + myPriceHtml(s, base) + "</td>" +
+                '<td><button class="btn btn-ghost ib" type="button" data-act="map" data-id="' + esc(s.id) + '" title="지도에서 보기">🗺️</button></td>' +
+                '<td><button class="btn btn-primary ib" type="button" data-act="nav" data-id="' + esc(s.id) + '" title="길안내">🧭</button></td></tr>';
+        }
+        // 표 맨 위 = 🏠 기준 2곳 (목동 집 근처, 거리와 상관없이 고정), 그 아래 ⭐ = 현재 위치에서 가까운 순
         function renderFavChips() {
             var list = myStations();
             list.forEach(function (s) { s.dist = MYPOS && s.lat ? haversine(MYPOS, s) : null; });
-            if (MYPOS) list.sort(function (a, b) { return (a.dist == null ? 1e9 : a.dist) - (b.dist == null ? 1e9 : b.dist); });
-            var html = list.map(function (s) {
-                return "<tr>" +
-                    '<td><div class="nm">' + s.icon + " " + esc(s.name) +
-                    (s.fi != null ? '<span class="x" data-act="del" data-id="' + esc(s.id) + '" title="내 충전소에서 삭제">×</span>' : "") + "</div>" +
-                    (s.dist != null ? '<div class="dist">' + km(s.dist) + "</div>" : "") + "</td>" +
-                    '<td class="ad">' + esc(s.addr || "") + "</td>" +
-                    "<td>" + myPriceHtml(s) + "</td>" +
-                    '<td><button class="btn btn-ghost ib" type="button" data-act="map" data-id="' + esc(s.id) + '" title="지도에서 보기">🗺️</button></td>' +
-                    '<td><button class="btn btn-primary ib" type="button" data-act="nav" data-id="' + esc(s.id) + '" title="길안내">🧭</button></td></tr>';
-            }).join("");
+            var homes = list.filter(function (s) { return s.icon === "🏠"; });
+            var favs = list.filter(function (s) { return s.icon !== "🏠"; });
+            if (MYPOS) favs.sort(function (a, b) { return (a.dist == null ? 1e9 : a.dist) - (b.dist == null ? 1e9 : b.dist); });
+            // 기준 = 🏠 2곳 중 현재 가격 최저
+            var base = null;
+            homes.forEach(function (s) {
+                var lv = MYLIVE[s.id];
+                if (lv && lv.price > 0 && (!base || lv.price < base.price)) base = { id: s.id, name: s.name, price: lv.price };
+            });
+            var homeRows = homes.map(function (s) { return myRowHtml(s, base, "home"); });
             var home = getHome();
             HOME_NAMES.forEach(function (nm) {
-                if (!home.some(function (h) { return h.query === nm; })) html += '<tr><td><div class="nm">🏠 ' + esc(nm) + '</div></td><td class="ad" colspan="4">위치 확인 중...</td></tr>';
+                if (!home.some(function (h) { return h.query === nm; })) homeRows.push('<tr class="home"><td><div class="nm">🏠 ' + esc(nm) + '</div></td><td class="ad" colspan="4">위치 확인 중...</td></tr>');
             });
-            if (!html) html = '<tr><td colspan="5" style="color:#94a3b8">등록된 충전소가 없습니다. 아래에서 이름으로 검색해 등록하세요.</td></tr>';
+            if (homeRows.length) homeRows[homeRows.length - 1] = homeRows[homeRows.length - 1].replace('<tr class="home">', '<tr class="home home-last">');
+            var html = homeRows.join("") + favs.map(function (s) { return myRowHtml(s, base, ""); }).join("");
+            if (!favs.length) html += '<tr><td colspan="5" style="color:#94a3b8">⭐ 등록된 충전소가 없습니다. 아래에서 이름으로 검색해 등록하세요.</td></tr>';
             $("myBody").innerHTML = html;
-            $("myNote").textContent = (MYPOS ? "📍 현재 위치에서 가까운 순" : myPosNote) + " · 가격을 누르면 상세·새로고침";
+            $("myNote").textContent = "🏠 기준 2곳" + (base ? " 최저 " + num(base.price) + "원 대비 차액(▼ 더 쌈 / ▲ 더 비쌈)" : "") +
+                " · ⭐ " + (MYPOS ? "현재 위치에서 가까운 순" : myPosNote) + " · 가격을 누르면 상세·새로고침";
 
             var v1 = lsGet(LS_V1_FAVS);
             $("favChips").innerHTML = (Array.isArray(v1) && v1.length && !lsGet("lpg2_v1_imported"))
