@@ -21,7 +21,10 @@
  *   GET ?certkey=…&action=resolve&names=A,B&ids=X,Y
  *        → [v2] 충전소 이름(정확히 일치 우선)·ID → {id,name,brand,addr,x,y(KATEC),price?}
  *          ID는 저장된 좌표(meta_)가 있으면 API 0건, 없으면 detailById 1건. 이름은 searchByName 1건.
- *   GET  ?certkey=…&action=prefs_get                 → [v2] 공용 저장값 전체 (오피넷 API 0건)
+ *   GET ?certkey=…&action=live&id=X[&fresh=1]
+ *        → [v2] 충전소 1곳의 현재 LPG 가격 (detailById 1건). 같은 충전소는 10분 캐시(fresh=1이면 무시),
+ *          한도 초과·실패 시 마지막 저장값(_cached). ⛽ 내 충전소 칩 클릭 팝업에서 사용
+ *   GET  ?certkey=…&action=prefs_get                → [v2] 공용 저장값 전체 (오피넷 API 0건)
  *   POST {certkey, action:"prefs_set", key, value}   → [v2] 공용 저장값 1개 저장 (오피넷 API 0건)
  *        key: favs(⭐내 충전소) / places(자주 가는 곳) / settings(연비 등) / home(🏠 고정 충전소 위치)
  *        → PC·휴대폰 등 어느 기기에서 열어도 같은 목록 사용 (Script Properties, 9KB 단위로 나눠 저장)
@@ -58,6 +61,7 @@ function doGet(e) {
     else if (action === "search") out = getSearch(String(p.name || ""));
     else if (action === "corridor") out = getCorridor(String(p.sidos || ""), String(p.pts || ""));
     else if (action === "resolve")  out = getResolve(String(p.names || ""), String(p.ids || ""));
+    else if (action === "live")     out = getLive(String(p.id || ""), String(p.fresh || "") === "1");
     else if (action === "prefs_get") out = prefsGetAll();
     else                          out = err("unknown action: " + action);
   } catch (e2) {
@@ -574,6 +578,44 @@ function getResolve(namesCsv, idsCsv) {
   });
 
   return { updated: new Date().toISOString(), rows: rows, missing: missing, quota: quota };
+}
+
+// ───────────────────────────────────────────────
+// action=live : [v2] 충전소 1곳 현재 가격 (내 충전소 칩 클릭 팝업)
+//   detailById.do 1건. 같은 충전소 연속 클릭으로 한도를 쓰지 않도록 10분 캐시(fresh=1이면 무시).
+//   실패·한도 초과 시 마지막 저장값(PropertiesService live_<id>)을 _cached로 반환.
+// ───────────────────────────────────────────────
+var LIVE_TTL = 10 * 60; // 10분(초)
+
+function getLive(id, fresh) {
+  id = String(id || "").trim();
+  if (!/^[A-Za-z0-9]+$/.test(id)) return err("충전소 ID가 올바르지 않습니다.");
+  var key = "live_" + id;
+  if (!fresh) {
+    var c = CacheService.getScriptCache().get(key);
+    if (c) try { var o = JSON.parse(c); o.fromCache = true; return o; } catch (e0) {}
+  }
+  try {
+    var s = fetchOil("detailById.do", { id: id })[0];
+    if (!s) return err("오피넷에서 충전소를 찾지 못했습니다 (" + id + ")");
+    metaPutMany([s]);
+    var row = slimStation(s);
+    row.price = 0; row.tradeDt = ""; row.tradeTm = "";
+    var prices = s.OIL_PRICE ? (Array.isArray(s.OIL_PRICE) ? s.OIL_PRICE : [s.OIL_PRICE]) : [];
+    prices.forEach(function (pp) {
+      if (pp.PRODCD === PROD_LPG) { row.price = Number(pp.PRICE) || 0; row.tradeDt = String(pp.TRADE_DT || ""); row.tradeTm = String(pp.TRADE_TM || ""); }
+    });
+    row.tel = s.TEL || "";
+    row.fetchedAt = new Date().toISOString();
+    var str = JSON.stringify(row);
+    try { CacheService.getScriptCache().put(key, str, LIVE_TTL); } catch (e1) {}
+    try { PropertiesService.getScriptProperties().setProperty(key, str); } catch (e2) {}
+    return row;
+  } catch (e) {
+    var fb = persistGet(key);
+    if (fb) { fb.quota = isQuota(e); fb.note = String(e.message || e); return fb; }
+    return err("가격 조회 실패: " + (e.message || e), isQuota(e));
+  }
 }
 
 // ───────────────────────────────────────────────
