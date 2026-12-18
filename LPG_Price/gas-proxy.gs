@@ -23,7 +23,10 @@
  *          ID는 저장된 좌표(meta_)가 있으면 API 0건, 없으면 detailById 1건. 이름은 searchByName 1건.
  *   GET ?certkey=…&action=live&id=X[&fresh=1]
  *        → [v2] 충전소 1곳의 현재 LPG 가격 (detailById 1건). 같은 충전소는 10분 캐시(fresh=1이면 무시),
- *          한도 초과·실패 시 마지막 저장값(_cached). ⛽ 내 충전소 칩 클릭 팝업에서 사용
+ *          한도 초과·실패 시 마지막 저장값(_cached). ⛽ 내 충전소 가격 클릭 팝업(🔄)에서 사용
+ *   GET ?certkey=…&action=lives&ids=A,B,…
+ *        → [v2] 내 충전소 여러 곳 현재 가격 (페이지 열 때 표). 10분 캐시, 5km 묶음마다 aroundAll 1건,
+ *          좌표 모르는 곳만 detailById 1건씩. 최대 30곳
  *   GET  ?certkey=…&action=prefs_get                → [v2] 공용 저장값 전체 (오피넷 API 0건)
  *   POST {certkey, action:"prefs_set", key, value}   → [v2] 공용 저장값 1개 저장 (오피넷 API 0건)
  *        key: favs(⭐내 충전소) / places(자주 가는 곳) / settings(연비 등) / home(🏠 고정 충전소 위치)
@@ -62,6 +65,7 @@ function doGet(e) {
     else if (action === "corridor") out = getCorridor(String(p.sidos || ""), String(p.pts || ""));
     else if (action === "resolve")  out = getResolve(String(p.names || ""), String(p.ids || ""));
     else if (action === "live")     out = getLive(String(p.id || ""), String(p.fresh || "") === "1");
+    else if (action === "lives")    out = getLives(String(p.ids || ""));
     else if (action === "prefs_get") out = prefsGetAll();
     else                          out = err("unknown action: " + action);
   } catch (e2) {
@@ -599,23 +603,92 @@ function getLive(id, fresh) {
     var s = fetchOil("detailById.do", { id: id })[0];
     if (!s) return err("오피넷에서 충전소를 찾지 못했습니다 (" + id + ")");
     metaPutMany([s]);
-    var row = slimStation(s);
-    row.price = 0; row.tradeDt = ""; row.tradeTm = "";
-    var prices = s.OIL_PRICE ? (Array.isArray(s.OIL_PRICE) ? s.OIL_PRICE : [s.OIL_PRICE]) : [];
-    prices.forEach(function (pp) {
-      if (pp.PRODCD === PROD_LPG) { row.price = Number(pp.PRICE) || 0; row.tradeDt = String(pp.TRADE_DT || ""); row.tradeTm = String(pp.TRADE_TM || ""); }
-    });
-    row.tel = s.TEL || "";
-    row.fetchedAt = new Date().toISOString();
-    var str = JSON.stringify(row);
-    try { CacheService.getScriptCache().put(key, str, LIVE_TTL); } catch (e1) {}
-    try { PropertiesService.getScriptProperties().setProperty(key, str); } catch (e2) {}
+    var row = liveFromDetail(s);
+    livePut(id, row);
     return row;
   } catch (e) {
     var fb = persistGet(key);
     if (fb) { fb.quota = isQuota(e); fb.note = String(e.message || e); return fb; }
     return err("가격 조회 실패: " + (e.message || e), isQuota(e));
   }
+}
+
+// ───────────────────────────────────────────────
+// action=lives : [v2] 내 충전소 여러 곳 현재 가격 (페이지 열 때 ⛽ 내 충전소 표)
+//   1) 10분 캐시(live_<id>)에 있으면 0건
+//   2) 좌표를 아는 곳은 반경 5km 묶음마다 aroundAll.do 1건 (가까운 충전소끼리 한 번에)
+//   3) 나머지만 detailById.do 1건씩
+//   실패·한도 초과 시 마지막 저장값(_cached). 전화·가격 기준일은 detailById로 받은 적이 있으면 이어서 표시
+// ───────────────────────────────────────────────
+function liveFromDetail(s) {
+  var row = slimStation(s);
+  row.price = 0; row.tradeDt = ""; row.tradeTm = "";
+  var prices = s.OIL_PRICE ? (Array.isArray(s.OIL_PRICE) ? s.OIL_PRICE : [s.OIL_PRICE]) : [];
+  prices.forEach(function (pp) {
+    if (pp.PRODCD === PROD_LPG) { row.price = Number(pp.PRICE) || 0; row.tradeDt = String(pp.TRADE_DT || ""); row.tradeTm = String(pp.TRADE_TM || ""); }
+  });
+  row.tel = s.TEL || "";
+  return row;
+}
+
+function livePut(id, row) {
+  row.fetchedAt = new Date().toISOString();
+  var str = JSON.stringify(row);
+  try { CacheService.getScriptCache().put("live_" + id, str, LIVE_TTL); } catch (e1) {}
+  try { PropertiesService.getScriptProperties().setProperty("live_" + id, str); } catch (e2) {}
+}
+
+function getLives(idsCsv) {
+  var ids = idsCsv.split(",").map(function (v) { return v.trim(); })
+    .filter(function (v) { return /^[A-Za-z0-9]+$/.test(v); }).slice(0, 30);
+  var cache = CacheService.getScriptCache(), out = {}, need = [], quota = false, apiCalls = 0;
+  ids.forEach(function (id) {
+    var c = cache.get("live_" + id);
+    if (c) try { var o = JSON.parse(c); o.fromCache = true; out[id] = o; return; } catch (e0) {}
+    need.push(id);
+  });
+
+  if (need.length) {
+    var metas = metaGetAll(need);
+    var withGeo = need.filter(function (id) { return metas[id] && metas[id].x && metas[id].y; });
+    try {
+      clusterIds(withGeo, metas).forEach(function (g) {
+        var want = {};
+        g.ids.forEach(function (id) { want[id] = true; });
+        var oil = fetchOil("aroundAll.do", { x: Math.round(g.x), y: Math.round(g.y), radius: AROUND_MAX, prodcd: PROD_LPG, sort: 1 });
+        apiCalls++;
+        oil.forEach(function (s) {
+          if (!want[s.UNI_ID]) return;
+          var row = slimStation(s);
+          var prev = persistGet("live_" + s.UNI_ID) || {};   // 전화번호는 이전 상세 조회값 유지
+          row.tel = prev.tel || "";
+          row.tradeDt = ""; row.tradeTm = "";
+          livePut(s.UNI_ID, row);
+          out[s.UNI_ID] = row;
+        });
+      });
+      var rest = need.filter(function (id) { return !out[id]; });
+      rest.forEach(function (id) {
+        var s = fetchOil("detailById.do", { id: id })[0];
+        apiCalls++;
+        if (!s) return;
+        metaPutMany([s]);
+        var row = liveFromDetail(s);
+        livePut(id, row);
+        out[id] = row;
+      });
+    } catch (e) {
+      if (isQuota(e)) quota = true;
+    }
+    need.forEach(function (id) {
+      if (out[id]) return;
+      var fb = persistGet("live_" + id);
+      if (fb) out[id] = fb;
+    });
+  }
+
+  return { updated: new Date().toISOString(), apiCalls: apiCalls, quota: quota,
+           rows: ids.map(function (id) { return out[id] || { id: id, error: "가격 조회 실패" }; }) };
 }
 
 // ───────────────────────────────────────────────
