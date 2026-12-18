@@ -617,6 +617,14 @@
             $("startPicked").textContent = "📍 현재 위치 확인 중...";
             $("startPicked").className = "picked";
             navigator.geolocation.getCurrentPosition(function (pos) {
+                var here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                if (!inKorea(here)) {   // 해외로 잡힌 위치는 출발지로 쓰지 않음 (이전 출발지 유지)
+                    setPoint("start", inKorea(STATE.start) ? STATE.start : null);
+                    setStatus('<span class="warn">기기의 현재 위치가 국내가 아닙니다 (' + here.lat.toFixed(4) + ", " + here.lng.toFixed(4) +
+                        ") — 출발지로 쓰지 않았습니다. 출발지를 검색·🗺️지도·자주 가는 곳(길게 누르기)으로 지정하세요.</span>");
+                    myPosNote = "📍 현재 위치가 국내가 아니어서 등록 순으로 표시"; renderFavChips();
+                    return;
+                }
                 setPoint("start", { name: "현재 위치", lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6) });
                 MYPOS = { lat: pos.coords.latitude, lng: pos.coords.longitude }; renderFavChips();   // ⛽ 내 충전소 가까운 순
                 if (!auto) setStatus("현재 위치를 출발지로 지정했습니다.");
@@ -1108,8 +1116,16 @@
         // ===================================================================
         $("runBtn").addEventListener("click", run);
 
+        // 국내(남한·제주) 좌표인지 — PC 위치가 해외(IP·Wi-Fi 추정)로 잡히면 경로 계산이 실패하므로 막음
+        function inKorea(p) { return !!p && p.lat >= 33 && p.lat <= 38.7 && p.lng >= 124.5 && p.lng <= 131.9; }
         function run() {
             if (!STATE.start || !STATE.end) { setStatus('<span class="err">출발지와 도착지를 지정하세요. (검색 결과에서 선택하거나 🗺️로 지도에서 선택)</span>'); return; }
+            var bad = [["출발지", STATE.start], ["도착지", STATE.end]].filter(function (x) { return !inKorea(x[1]); });
+            if (bad.length) {
+                setStatus('<span class="err">' + bad.map(function (x) { return x[0] + "(" + esc(x[1].name) + " · " + x[1].lat.toFixed(4) + ", " + x[1].lng.toFixed(4) + ")"; }).join(", ") +
+                    "가 국내가 아닙니다. 기기의 현재 위치가 잘못 잡혔을 수 있습니다 — 출발지를 검색·🗺️지도·자주 가는 곳(길게 누르기)으로 지정하세요.</span>");
+                return;
+            }
             var set = readSettingsInputs();
             var btn = $("runBtn");
             btn.disabled = true;
