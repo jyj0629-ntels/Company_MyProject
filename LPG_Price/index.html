@@ -76,6 +76,12 @@
         /* Top5 */
         .top5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
         .tcard { background: rgba(15,23,42,.5); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 12px; cursor: pointer; }
+        .tcard { position: relative; }
+        .fav-btn { background: rgba(255,255,255,.08); border: 1px solid rgba(245,158,11,.5); color: #fde68a; border-radius: 8px; padding: 3px 7px; font-size: 0.78em; font-weight: 800; cursor: pointer; white-space: nowrap; }
+        .fav-btn:hover { background: rgba(245,158,11,.25); }
+        .fav-btn.on { background: rgba(245,158,11,.22); border-color: #f59e0b; color: #fbbf24; cursor: default; }
+        .tcard .fav-btn { position: absolute; top: 8px; right: 8px; }
+        td .fav-btn { margin-left: 6px; vertical-align: 1px; }
         .tcard.r1 { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24 inset; }
         .tcard .rk { font-size: 0.8em; color: #fbbf24; font-weight: 800; }
         .tcard .nm { font-weight: 800; color: #fff; margin: 2px 0 6px; font-size: 0.95em; }
@@ -1270,6 +1276,13 @@
             if (Math.abs(v) < 1) return '<span class="save zero">기준과 같음</span>';
             return v > 0 ? '<span class="save plus">' + won(v) + " 절약</span>" : '<span class="save minus">' + won(-v) + " 손해</span>";
         }
+        // ⭐ 즐겨찾기 추가 버튼 (Top5 카드 오른쪽 위·표) — 이미 등록된 곳은 "⭐ 등록됨"
+        function favBtnHtml(r) {
+            if (r.home) return "";
+            var on = getFavs().some(function (f) { return f.id === r.id; });
+            return on ? '<span class="fav-btn on" data-fav="" title="내 즐겨찾기에 등록되어 있음">⭐ 등록됨</span>'
+                      : '<button type="button" class="fav-btn" data-fav="' + esc(r.id) + '" title="내 즐겨찾기(⛽ 내 충전소)에 추가">☆ 즐겨찾기</button>';
+        }
         function tag(r) { return (r.home ? "🏠 " : "") + (r.fav ? "⭐ " : ""); }
         function naviLinks(r) {
             var R = STATE.result;
@@ -1313,6 +1326,18 @@
             map.closePopup(); renderAll();
         };
 
+        ["top5", "listBody"].forEach(function (box) {
+            $(box).addEventListener("click", function (e) {
+                var b = e.target.closest(".fav-btn");
+                if (!b) return;
+                e.stopPropagation();
+                var id = b.getAttribute("data-fav");
+                if (!id) return;
+                var s = STATE.result && STATE.result.stations.filter(function (x) { return x.id === id; })[0];
+                favFromMap(id);
+                if (s) setStatus("⭐ 내 즐겨찾기에 추가했습니다: " + esc(s.name));
+            });
+        });
         function renderAll(fit) {
             var R = STATE.result;
             if (!R || !R.stations || !R.stations.length) return;
@@ -1351,14 +1376,14 @@
             $("baseInfo").innerHTML = "기준 <b>" + tag(C.base) + esc(C.base.name) + "</b> " + num(C.base.price) + "원 · 총 " + won(C.base.total) + baseLabel +
                 ' <span style="color:#64748b">· ' + C.set.eff + "km/L · " + C.set.fill + "L · 할인 " + C.set.tollDisc + "%</span>";
             $("top5").innerHTML = ranked.slice(0, TOP_CARDS).map(function (r, i) {
-                return '<div class="tcard' + (i === 0 ? " r1" : "") + '" data-id="' + esc(r.id) + '">' +
+                return '<div class="tcard' + (i === 0 ? " r1" : "") + '" data-id="' + esc(r.id) + '">' + favBtnHtml(r) +
                     '<div class="rk">' + (i + 1) + "위</div>" +
                     '<div class="nm">' + tag(r) + esc(r.name) + "</div>" +
                     '<div class="pr">' + num(r.price) + '<span style="font-size:.6em;color:#94a3b8">원/L</span></div>' +
                     '<div class="meta">우회 +' + km(r.detour) + " · 통행료 " + won(r.toll) + "<br>총비용 " + won(r.total) + "</div>" +
                     '<div style="margin-top:4px">' + (r.id === C.base.id ? '<span class="save zero">비교 기준</span>' : saveHtml(r.save)) + "</div></div>";
             }).join("") || '<div class="base-info">통행료까지 계산된 후보가 없습니다.</div>';
-            $("top5").querySelectorAll(".tcard").forEach(function (c) { c.addEventListener("click", function () { openNav(c.getAttribute("data-id"), C); }); });
+            $("top5").querySelectorAll(".tcard").forEach(function (c) { c.addEventListener("click", function (e) { if (e.target.closest(".fav-btn")) return; openNav(c.getAttribute("data-id"), C); }); });
 
             // 표: 🏠 2곳 + Top10
             $("listCard").style.display = "";
@@ -1366,7 +1391,7 @@
             function rowHtml(r, label, extraCls) {
                 return '<tr data-id="' + esc(r.id) + '" class="' + (extraCls || "") + (r.id === C.base.id ? " base" : "") + '">' +
                     "<td>" + label + "</td>" +
-                    '<td><div class="nm">' + tag(r) + esc(r.name) + '</div><div class="ad">' + esc(brandName(r.brand)) + (r.addr ? " · " + esc(r.addr) : "") + "</div></td>" +
+                    '<td><div class="nm">' + tag(r) + esc(r.name) + favBtnHtml(r) + '</div><div class="ad">' + esc(brandName(r.brand)) + (r.addr ? " · " + esc(r.addr) : "") + "</div></td>" +
                     "<td><b>" + num(r.price) + "</b></td>" +
                     "<td>+" + r.detour.toFixed(1) + "</td>" +
                     "<td>" + num(r.toll) + "</td>" +
@@ -1381,7 +1406,7 @@
             if (missingHome.length) html += '<tr class="home home-last"><td>🏠</td><td colspan="6" style="text-align:left;color:#fbbf24">' + esc(missingHome.join(", ")) + " — 가격 확인 실패</td></tr>";
             html += ranked.slice(TOP_CARDS, TOP_CARDS + TOP_OTHER).map(function (r, i) { return rowHtml(r, String(TOP_CARDS + i + 1)); }).join("");
             $("listBody").innerHTML = html;
-            $("listBody").querySelectorAll("tr[data-id]").forEach(function (tr) { tr.addEventListener("click", function () { focusStation(tr.getAttribute("data-id")); }); });
+            $("listBody").querySelectorAll("tr[data-id]").forEach(function (tr) { tr.addEventListener("click", function (e) { if (e.target.closest(".fav-btn")) return; focusStation(tr.getAttribute("data-id")); }); });
         }
 
         // ===================================================================
