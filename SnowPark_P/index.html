@@ -50,19 +50,20 @@
         .day .temp .min { color: #cbd5e1; font-weight: 700; font-size: 0.8em; }
         .day .meta { font-size: 0.62em; color: #94a3b8; margin-top: 2px; line-height: 1.25; }
         .day .snow { color: var(--blue); font-weight: 700; }
-        /* 휴대폰: 7일이 한 줄에 들어가도록 더 촘촘하게, 최저기온은 아래 줄 */
+        /* 휴대폰: 7일을 억지로 한 화면에 넣지 않고 읽을 수 있는 크기로, 넘치는 날은 옆으로 스크롤 */
         @media (max-width: 600px) {
             .card-header { padding: 10px 12px; font-size: 1.02em; }
             .card-body { padding: 10px 8px; }
-            .timeline { gap: 3px; }
-            .day { padding: 4px 1px; border-radius: 8px; }
-            .day .dow { font-size: 1.05em; }
-            .day .dow .date { font-size: 0.55em; }
-            .day .ic { font-size: 1.25em; }
-            .day .desc { font-size: 0.55em; }
-            .day .temp { font-size: 1em; }
-            .day .temp .min { display: block; font-size: 0.78em; }
-            .day .meta { font-size: 0.52em; }
+            .timeline { gap: 6px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+            .day { flex: 0 0 72px; padding: 6px 2px; border-radius: 8px; scroll-snap-align: start; }
+            .day:hover { transform: none; }
+            .day .dow { font-size: 1.15em; }
+            .day .dow .date { font-size: 0.6em; }
+            .day .ic { font-size: 1.5em; }
+            .day .desc { font-size: 0.68em; }
+            .day .temp { font-size: 1.15em; }
+            .day .temp .min { font-size: 0.78em; }
+            .day .meta { font-size: 0.66em; }
             .btns { margin-top: 10px; gap: 8px; }
             .btn { padding: 10px 6px; font-size: 0.92em; }
         }
