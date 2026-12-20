@@ -33,24 +33,39 @@
         .card-body { padding: 18px 20px; }
 
         /* 일별 타임라인 */
-        .timeline { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
-        .day { flex: 1 1 0; min-width: 104px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 12px 8px; text-align: center; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; position: relative; }
+        /* 빈 공간을 줄여 칸을 꽉 채움: 요일·기온은 굵고 크게, 나머지는 작게 */
+        .timeline { display: flex; gap: 6px; }
+        .day { flex: 1 1 0; min-width: 0; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 6px 3px; text-align: center; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; line-height: 1.15; }
         .day:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(0,0,0,0.35); border-color: rgba(168,85,247,.7); }
-        .day .detail-hint { font-size: 0.66em; color: #c4b5fd; margin-top: 6px; opacity: 0; transition: opacity 0.15s; }
-        .day:hover .detail-hint { opacity: 1; }
         .day.weekend { background: var(--weekend-bg); border-color: var(--weekend-border); }
         .day.today { outline: 2px solid #c4b5fd; outline-offset: -2px; }
-        .day .dow { font-size: 0.82em; font-weight: 700; color: #cbd5e1; }
+        .day .dow { font-size: 1.15em; font-weight: 800; color: #fff; white-space: nowrap; }
         .day.weekend.sat .dow { color: var(--sat); }
         .day.weekend.sun .dow { color: var(--sun); }
-        .day .date { font-size: 0.72em; color: #94a3b8; margin-top: 1px; }
-        .day .ic { font-size: 1.9em; margin: 7px 0 4px; }
-        .day .desc { font-size: 0.72em; color: #94a3b8; min-height: 2.2em; line-height: 1.1; }
-        .day .temp { font-weight: 800; color: #fff; font-size: 0.98em; margin-top: 5px; }
-        .day .temp .min { color: #94a3b8; font-weight: 600; }
-        .day .meta { font-size: 0.7em; color: #94a3b8; margin-top: 5px; line-height: 1.35; }
+        /* 날짜는 요일 옆 같은 줄에 작게 */
+        .day .dow .date { font-size: 0.6em; font-weight: 600; color: #94a3b8; }
+        .day .ic { font-size: 1.5em; line-height: 1.2; margin: 2px 0 0; }
+        .day .desc { font-size: 0.64em; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .day .temp { font-weight: 800; color: #fff; font-size: 1.15em; margin-top: 3px; white-space: nowrap; }
+        .day .temp .min { color: #cbd5e1; font-weight: 700; font-size: 0.8em; }
+        .day .meta { font-size: 0.62em; color: #94a3b8; margin-top: 2px; line-height: 1.25; }
         .day .snow { color: var(--blue); font-weight: 700; }
-        .badge-weekend { display: inline-block; font-size: 0.64em; font-weight: 700; color: #fff; background: #ec4899; border-radius: 6px; padding: 1px 5px; margin-top: 4px; }
+        /* 휴대폰: 7일이 한 줄에 들어가도록 더 촘촘하게, 최저기온은 아래 줄 */
+        @media (max-width: 600px) {
+            .card-header { padding: 10px 12px; font-size: 1.02em; }
+            .card-body { padding: 10px 8px; }
+            .timeline { gap: 3px; }
+            .day { padding: 4px 1px; border-radius: 8px; }
+            .day .dow { font-size: 1.05em; }
+            .day .dow .date { font-size: 0.55em; }
+            .day .ic { font-size: 1.25em; }
+            .day .desc { font-size: 0.55em; }
+            .day .temp { font-size: 1em; }
+            .day .temp .min { display: block; font-size: 0.78em; }
+            .day .meta { font-size: 0.52em; }
+            .btns { margin-top: 10px; gap: 8px; }
+            .btn { padding: 10px 6px; font-size: 0.92em; }
+        }
 
         .btns { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
         .btn { flex: 1; min-width: 130px; text-decoration: none; padding: 12px; border-radius: 12px; font-weight: bold; transition: 0.2s; text-align: center; border: none; cursor: pointer; font-size: 1em; }
@@ -96,7 +111,10 @@
               schedule: "https://www.jisanresort.co.kr/w/ski/slopes/schedule.asp" },
             { name: "웰리힐리파크", lat: 37.5086, lon: 128.2386, webcam: "https://www.wellihillipark.com/home/customer/webcam",
               slope: "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
-              schedule: "https://www.wellihillipark.com/snowpark/ski-school/schedule/operation" },
+              schedule: "https://www.wellihillipark.com/snowpark/ski-school/schedule/operation",
+              // 휴대폰에서는 PC 주소 대신 모바일 사이트 주소로 연다
+              mSlope: "https://m.wellihillipark.com/snowpark/schedule/open-slope",
+              mSchedule: "https://m.wellihillipark.com/snowpark/schedule/operation" },
             { name: "모나 용평", lat: 37.6447, lon: 128.6811, webcam: "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
               slope: "https://www.yongpyong.co.kr/kor/skiNboard/slope/openStatusBoard.do",
               schedule: "https://www.yongpyong.co.kr/kor/skiNboard/slope/manageSchedule.do" },
@@ -112,6 +130,10 @@
         ];
 
         var DOW_KO = ["일", "월", "화", "수", "목", "금", "토"];
+
+        // 휴대폰(모바일 Chrome 등)인지 — iPadOS는 PC처럼 보이므로 터치 지점 수로 구분
+        var IS_MOBILE = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) ||
+            (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
         // 페이지를 연 날(오늘)부터 일주일치(오늘 포함 7일) 예보를 보여준다.
         var FORECAST_DAYS = 7;
@@ -198,14 +220,11 @@
 
                 cells +=
                     '<div class="' + classes + '" data-date="' + dates[i] + '" title="클릭하면 상세 날씨를 새 창으로 봅니다">' +
-                        '<div class="dow">' + DOW_KO[dow] + (isToday ? " (오늘)" : "") + '</div>' +
-                        '<div class="date">' + mm + '/' + dd + '</div>' +
+                        '<div class="dow">' + DOW_KO[dow] + ' <span class="date">' + mm + '/' + dd + '</span></div>' +
                         '<div class="ic">' + d[0] + '</div>' +
                         '<div class="desc">' + d[1] + '</div>' +
-                        '<div class="temp">' + fmtTemp(tMax) + ' <span class="min">/ ' + fmtTemp(tMin) + '</span></div>' +
-                        '<div class="meta">' + snowLine + '<br>바람 ' + fmt(wind != null ? Math.round(wind) : null, "km/h") + '</div>' +
-                        (isWeekend ? '<div class="badge-weekend">주말</div>' : '') +
-                        '<div class="detail-hint">상세 ▸</div>' +
+                        '<div class="temp">' + fmtTemp(tMax) + ' <span class="min">' + fmtTemp(tMin) + '</span></div>' +
+                        '<div class="meta">' + snowLine + '<br>💨' + fmt(wind != null ? Math.round(wind) : null, "km/h") + '</div>' +
                     '</div>';
             }
 
@@ -290,8 +309,8 @@
                 body.dataset.lat = resort.lat;
                 body.dataset.lon = resort.lon;
                 body.dataset.webcam = resort.webcam;
-                body.dataset.slope = resort.slope;
-                body.dataset.schedule = resort.schedule;
+                body.dataset.slope = (IS_MOBILE && resort.mSlope) || resort.slope;
+                body.dataset.schedule = (IS_MOBILE && resort.mSchedule) || resort.schedule;
 
                 card.appendChild(header);
                 card.appendChild(body);
