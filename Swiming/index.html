@@ -96,6 +96,15 @@
             border-bottom: 1px solid rgba(196,181,253,.25);
         }
         .region-title small { font-weight: 600; color: #8b8fc7; margin-left: 6px; }
+        .region-title .region-dist { float: right; font-weight: 600; font-size: .85em; color: #8b8fc7; }
+
+        /* 내 위치 안내 + 거리 */
+        .loc { text-align: center; color: #a5b4fc; font-size: .82em; margin: -6px 0 14px; }
+        .loc b { color: var(--live); }
+        .loc-btn { font: inherit; font-weight: 700; color: #fff; cursor: pointer; margin-left: 6px; padding: 3px 10px; border-radius: 8px;
+            background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); }
+        .loc-btn:hover { background: rgba(255,255,255,.18); }
+        .dist { font-size: .78em; font-weight: 700; color: #fbbf24; white-space: nowrap; }
 
         .pool { padding: 12px 0; border-bottom: 1px solid var(--line); }
         .pool:last-child { border-bottom: none; }
@@ -165,6 +174,7 @@
     <div class="container">
         <div class="days" id="days"></div>
         <div class="summary" id="summary"></div>
+        <div class="loc" id="loc"></div>
 
         <div class="card">
             <div class="axis" id="axis"></div>
@@ -185,6 +195,8 @@
     <script>
         /* ───────── 데이터 ─────────
            days: 0=일, 1=월 … 6=토
+           lat/lon: 수영장 위치(위도/경도) — 내 위치에서 가까운 순 정렬에 사용.
+                    대략 좌표이므로 정확히 하려면 지도에서 수영장을 찾아 좌표를 복사해 고치세요.
            수영장 추가/수정은 이 배열만 고치면 됩니다. */
         const REGIONS = [
             { name: '목동' },
@@ -194,12 +206,12 @@
 
         const POOLS = [
             {
-                region: '목동', name: '목동청소년센터', tel: '02-2642-1318',
+                region: '목동', name: '목동청소년센터', tel: '02-2642-1318', lat: 37.5300, lon: 126.8750,
                 url: 'https://www.wawa.or.kr/sub04/sub03.php',
                 schedule: [{ days: [1, 2, 3, 4, 5], times: [['19:00', '20:50']] }],
             },
             {
-                region: '목동', name: '미진스포츠센터', tel: '02-2646-6096',
+                region: '목동', name: '미진스포츠센터', tel: '02-2646-6096', lat: 37.5235, lon: 126.8640,   // 신목로 53
                 url: 'https://suwimi.com/poolinfo/poolinfoDetail?pbid=130',
                 schedule: [
                     { days: [2, 4], times: [['19:00', '21:50']] },
@@ -207,12 +219,12 @@
                 ],
             },
             {
-                region: '목동', name: 'KBS 스포츠월드', tel: '02-2600-8808',
+                region: '목동', name: 'KBS 스포츠월드', tel: '02-2600-8808', lat: 37.5200, lon: 126.8700,
                 url: 'https://kbssw.co.kr/sports/iteminfo/detail?clss_code=1001&fclt_code=SPWD',
                 schedule: [{ days: [0], times: [['13:30', '17:00']] }],
             },
             {
-                region: '용평', name: '횡성국민체육센터', tel: '033-342-5663',
+                region: '용평', name: '횡성국민체육센터', tel: '033-342-5663', lat: 37.4900, lon: 127.9900,
                 url: 'https://www.hsg.go.kr/www/contents.do?key=1356',
                 schedule: [
                     { days: [1, 2, 3, 4, 5], times: [['13:00', '20:00']] },
@@ -220,7 +232,7 @@
                 ],
             },
             {
-                region: '태백', name: '태백국민체육센터', tel: '033-552-4499',
+                region: '태백', name: '태백국민체육센터', tel: '033-552-4499', lat: 37.1080, lon: 129.0030,   // 장성1길 175 (장성 문화플랫폼)
                 url: 'https://www.tfmc.or.kr/www/contents/WWW030504.do',
                 schedule: [
                     { days: [1, 2, 3, 4, 5], times: [['13:00', '15:00'], ['18:30', '21:30']] },
@@ -228,7 +240,7 @@
                 ],
             },
             {
-                region: '태백', name: '정선국민체육센터', tel: '033-560-3440',
+                region: '태백', name: '정선국민체육센터', tel: '033-560-3440', lat: 37.3810, lon: 128.6650,   // 정선읍 녹송4길 51
                 url: 'https://jsimc.or.kr/layout/basic/page/page2/page04.html',
                 schedule: [
                     { days: [2, 3, 4, 5, 6], times: [['06:00', '21:00']] },
@@ -248,6 +260,50 @@
         const fmtDur = m => m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}` : `${m}분`;
 
         let selected = new Date().getDay();
+
+        /* ───────── 내 위치 → 가까운 순 정렬 ─────────
+           마지막 위치를 저장해 두고 페이지를 열면 바로 그 기준으로 정렬한 뒤, 새 위치를 받으면 다시 정렬 */
+        const POS_KEY = 'swim_my_pos';
+        let myPos = null;      // { lat, lon }
+        let locState = 'wait'; // wait | ok | denied | unsupported
+        try { myPos = JSON.parse(localStorage.getItem(POS_KEY)); } catch (e) { myPos = null; }
+
+        function distKm(a, b) {   // 두 좌표 사이 직선거리(km)
+            const R = 6371, rad = x => x * Math.PI / 180;
+            const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+            const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+            return 2 * R * Math.asin(Math.sqrt(h));
+        }
+        const poolDist = p => (myPos && p.lat != null) ? distKm(myPos, p) : null;
+        const fmtKm = km => km < 1 ? `${Math.round(km * 1000)}m` : km < 10 ? `${km.toFixed(1)}km` : `${Math.round(km)}km`;
+
+        function locate() {
+            if (!navigator.geolocation) { locState = 'unsupported'; render(); return; }
+            locState = 'wait'; render();
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    myPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+                    localStorage.setItem(POS_KEY, JSON.stringify(myPos));
+                    locState = 'ok'; render();
+                },
+                () => { locState = 'denied'; render(); },
+                { enableHighAccuracy: false, timeout: 10000, maximumAge: 5 * 60 * 1000 }
+            );
+        }
+
+        function renderLoc() {
+            const el = document.getElementById('loc');
+            const retry = '<button class="loc-btn" type="button" id="locBtn">📍 내 위치 다시 찾기</button>';
+            let msg;
+            if (locState === 'ok') msg = '📍 내 위치에서 <b>가까운 순</b>으로 표시합니다';
+            else if (locState === 'wait') msg = myPos ? '📍 마지막 위치 기준 가까운 순 · 현재 위치 확인 중…' : '📍 현재 위치 확인 중…';
+            else if (locState === 'unsupported') msg = '이 브라우저는 위치 기능을 지원하지 않아 기본 순서로 표시합니다';
+            else msg = myPos ? '위치를 가져오지 못해 <b>마지막 위치</b> 기준 가까운 순으로 표시합니다'
+                             : '위치 권한이 없어 기본 순서로 표시합니다 (브라우저에서 위치 허용 후 다시 찾기)';
+            el.innerHTML = msg + (locState === 'wait' || locState === 'unsupported' ? '' : ' ' + retry);
+            const b = document.getElementById('locBtn');
+            if (b) b.onclick = locate;
+        }
 
         function status(ranges, isToday, nowMin) {
             if (!ranges.length) return { cls: 'off', text: '휴무' };
@@ -282,10 +338,18 @@
             const showNow = isToday && nowMin >= START * 60 && nowMin <= END * 60;
 
             let openCount = 0, liveCount = 0;
-            const html = REGIONS.map(r => {
-                const pools = POOLS.filter(p => p.region === r.name);
-                if (!pools.length) return '';
-                return `<div class="region-title">${r.name}${r.note ? `<small>${r.note}</small>` : ''}</div>` +
+            // 위치가 있으면: 지역은 가장 가까운 수영장 거리 순, 지역 안 수영장도 가까운 순
+            const byDist = (a, b) => (a.d ?? Infinity) - (b.d ?? Infinity);
+            const groups = REGIONS.map(r => {
+                const pools = POOLS.filter(p => p.region === r.name).map(p => ({ ...p, d: poolDist(p) }));
+                if (myPos) pools.sort(byDist);
+                return { r, pools, d: pools.length ? pools[0].d : null };
+            }).filter(g => g.pools.length);
+            if (myPos) groups.sort(byDist);
+
+            const html = groups.map(({ r, pools, d }) => {
+                return `<div class="region-title">${r.name}${r.note ? `<small>${r.note}</small>` : ''}` +
+                    (d != null ? `<span class="region-dist">약 ${fmtKm(d)}</span>` : '') + `</div>` +
                     pools.map(p => {
                         const ranges = timesOn(p, selected);
                         const st = status(ranges, isToday, nowMin);
@@ -301,6 +365,7 @@
                         <div class="pool ${ranges.length ? '' : 'closed'}">
                             <div class="pool-head">
                                 <span class="pool-name">${p.name}</span>
+                                ${p.d != null ? `<span class="dist">📍 ${fmtKm(p.d)}</span>` : ''}
                                 ${st ? `<span class="badge ${st.cls}">${st.text}</span>` : ''}
                                 <span class="times">${ranges.map(([s, e]) => `${s} ~ ${e}`).join(' · ')}</span>
                                 <span class="actions">
@@ -318,6 +383,7 @@
                 `${DAY_NAME[selected]}요일 자유수영 가능 <b>${openCount}</b>곳` +
                 (isToday ? ` · 지금 운영중 <b>${liveCount}</b>곳` : '');
             renderDays();
+            renderLoc();
         }
 
         document.getElementById('days').addEventListener('click', e => {
@@ -329,6 +395,7 @@
 
         renderAxis();
         render();
+        locate();
         setInterval(render, 60 * 1000);   // 1분마다 현재 시각/배지 갱신
     </script>
 </body>
