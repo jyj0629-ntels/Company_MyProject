@@ -64,8 +64,6 @@
             .day .temp { font-size: 1.15em; }
             .day .temp .min { font-size: 0.78em; }
             .day .meta { font-size: 0.66em; }
-            .btns { margin-top: 10px; gap: 8px; }
-            .btn { padding: 10px 6px; font-size: 0.92em; }
         }
 
         .btns { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
@@ -75,7 +73,12 @@
         .btn-webcam { background: #4f46e5; color: white; }
         .btn-slope { background: #6366f1; color: white; }
         .btn-schedule { background: #818cf8; color: white; }
-        @media (max-width: 600px) { .btn { flex: 1 1 calc(50% - 10px); min-width: 0; } }
+        /* 휴대폰: 버튼 4개를 한 줄에 — 글자 작게, 아이콘 숨김, 여백 축소 (PC는 그대로) */
+        @media (max-width: 600px) {
+            .btns { flex-wrap: nowrap; gap: 4px; margin-top: 8px; }
+            .btn { flex: 1 1 0; min-width: 0; padding: 8px 2px; font-size: 0.66em; border-radius: 8px; letter-spacing: -0.3px; word-break: keep-all; }
+            .btn .ico { display: none; }
+        }
         .btn:hover { opacity: 0.88; transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0,0,0,.3); }
 
         .loading { color: #94a3b8; font-size: 0.9em; padding: 20px 0; text-align: center; }
@@ -253,10 +256,10 @@
 
         function buildBtns(body) {
             return '<div class="btns">' +
-                '<button class="btn btn-refresh" type="button">🔄 날씨 새로고침</button>' +
-                '<a class="btn btn-webcam" href="' + body.dataset.webcam + '" target="_blank" rel="noopener">📹 실시간 웹캠</a>' +
-                '<a class="btn btn-slope" href="' + body.dataset.slope + '" target="_blank" rel="noopener">⛷️ 오픈슬로프</a>' +
-                '<a class="btn btn-schedule" href="' + body.dataset.schedule + '" target="_blank" rel="noopener">📅 운영일정</a>' +
+                '<button class="btn btn-refresh" type="button"><span class="ico">🔄 </span>날씨 새로고침</button>' +
+                '<a class="btn btn-webcam" href="' + body.dataset.webcam + '" target="_blank" rel="noopener"><span class="ico">📹 </span>실시간 웹캠</a>' +
+                '<a class="btn btn-slope" href="' + body.dataset.slope + '" target="_blank" rel="noopener"><span class="ico">⛷️ </span>오픈슬로프</a>' +
+                '<a class="btn btn-schedule" href="' + body.dataset.schedule + '" target="_blank" rel="noopener"><span class="ico">📅 </span>운영일정</a>' +
             '</div>';
         }
 
