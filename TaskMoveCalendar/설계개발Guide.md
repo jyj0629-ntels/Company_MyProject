@@ -1,4 +1,4 @@
-# TaskCalenderAutoMove 설계·개발 Guide
+# TaskMoveCalendar 설계·개발 Guide
 
 > 이 문서만 읽고 새 AI/새 세션이 이어서 개발할 수 있도록 작성한 설계·개발 기준 문서입니다.
 > 규칙을 바꾸거나 기능을 추가하면 **이 문서와 코드(`src/Code.gs`)를 함께** 갱신합니다.
@@ -6,7 +6,7 @@
 
 - 최초 작성: 2026-12-03
 - 개발 브랜치: `TaskCalendarAutoMove` (시험 후 `main`에 병합 예정)
-- 폴더명 표기: `TaskCalenderAutoMove` (사용자 지정 철자 그대로 사용, 브랜치명은 `Calendar` 철자)
+- 폴더명: `TaskMoveCalendar` (2026-12-21 `TaskCalenderAutoMove`에서 변경. GAS 프로젝트 이름·코드 안 표시 이름 `SOURCE_NAME`·경고 메일 제목은 기존 `TaskCalenderAutoMove` 그대로)
 
 ---
 
@@ -196,7 +196,7 @@ Task는 `(X)`로 남고 일정도 존재할 수 있음 (누락은 아님). 사�
 ## 5. 파일 구성과 개발 방법
 
 ```
-TaskCalenderAutoMove/
+TaskMoveCalendar/
 ├── 설계개발Guide.md        ← 이 문서
 └── src/
     ├── Code.gs             ← GAS 전체 코드 (상단 주석에 설치·사용·설정 Guide, CONFIG)
@@ -277,7 +277,7 @@ TaskCalenderAutoMove/
 
 | 항목 | 내용 | 비고 |
 |---|---|---|
-| 허브 메뉴 등록 / 웹 페이지 | 현재는 GAS 코드만 있어 허브(루트 `index.html`)와 상단 메뉴(`common/menu.js` `MENU`)에 넣지 않음. 필요하면 `TaskCalenderAutoMove/index.html`에 사용법·태그 입력 예시·최근 처리 기록(시트 내용 또는 GAS 웹 앱 조회)을 보여 주는 페이지를 만들고 `MENU`에 추가 | 사용자가 써 보고 필요 시 요청 예정 (2026-12-03). 추가 시 필수1(메뉴·카드 순서), README 기능 목록 표 갱신 |
+| 허브 메뉴 등록 / 웹 페이지 | 현재는 GAS 코드만 있어 허브(루트 `index.html`)와 상단 메뉴(`common/menu.js` `MENU`)에 넣지 않음. 필요하면 `TaskMoveCalendar/index.html`에 사용법·태그 입력 예시·최근 처리 기록(시트 내용 또는 GAS 웹 앱 조회)을 보여 주는 페이지를 만들고 `MENU`에 추가 | 사용자가 써 보고 필요 시 요청 예정 (2026-12-03). 추가 시 필수1(메뉴·카드 순서), README 기능 목록 표 갱신 |
 | 값이 정상이면 즉시 처리 | 수정 후 대기시간 안이라도 `@CT` 매핑 성공 + `@ST`/`@ET` 형식 정상 + 날짜 계산 오류 없음이면 즉시 처리, 하나라도 어긋나면 기존처럼 대기 후 처리. CONFIG `IMMEDIATE_IF_VALID` 스위치로 켜고 끔. 구현 위치: `audit_`의 대기시간 검사에서 `buildPlan_` 사전 실행 (캘린더 목록 로드를 선별 전으로 이동) | 2026-12-04 제안, 사용자는 우선 `STABLE_MINUTES 1`로 운영. 필요 시 요청 예정 |
 | 반복 일정 | Tasks API가 반복 규칙을 주지 않으므로 `@RP` 같은 태그 정의 필요 | 1차 범위 제외 |
 | 종일 일정 | 현재 `@ST`/`@ET` 필수. 태그 없는 종일 일정 지원 여부 | 1차 범위 제외 |

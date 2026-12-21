@@ -22,7 +22,7 @@
  *   - 삭제·수정 시 참석자에게 알림 메일을 보내지 않습니다 (CONFIG.SEND_UPDATES).
  *
  *  ------------------------------------------------------------------------
- *  [설치 방법]  (처음 한 번) — 자세한 설명: 개발요건/RepeatScheduleDelete.md
+ *  [설치 방법]  (처음 한 번) — 자세한 설명: 개발요건/GoogleCalendar.md (저장소 폴더 GoogleCalendar)
  *  ------------------------------------------------------------------------
  *   1. https://script.google.com → 새 프로젝트 → 이름: RepeatScheduleDelete
  *   2. ⚙ 프로젝트 설정 → "appsscript.json 매니페스트 파일을 편집기에 표시" 체크
@@ -77,7 +77,7 @@ function doGet() {
   return HtmlService.createTemplateFromFile('Index').evaluate()
     .setTitle('반복 일정 관리')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-    // 허브 페이지(RepeatScheduleDelete/index.html)의 iframe 안에 표시될 수 있게 허용
+    // iframe 안에 표시될 수 있게 허용 (예전 허브 iframe 방식용, 지금은 사용 안 함)
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 

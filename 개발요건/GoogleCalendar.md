@@ -1,4 +1,4 @@
-# RepeatScheduleDelete — 반복 일정 관리 (GAS 웹 앱)
+# GoogleCalendar — 반복 일정 관리 (GAS 웹 앱)
 
 ## 개요
 Google Calendar 반복 일정을 편하게 관리하는 GAS 웹 앱. 상단 탭 3개 중 고른 기능만 표시 (마지막 탭 기억).
@@ -90,11 +90,11 @@ Google Calendar 반복 일정을 편하게 관리하는 GAS 웹 앱. 상단 탭 
 - 비밀값 없음 (사용자 계정 권한으로 실행)
 
 ## 설치·배포 방법
-1. https://script.google.com → 새 프로젝트 → 이름 `RepeatScheduleDelete`
+1. https://script.google.com → 새 프로젝트 → 이름 `RepeatScheduleDelete` (GAS 프로젝트 이름은 기존 그대로, 저장소 폴더만 2026-12-21 `GoogleCalendar`로 변경)
 2. ⚙ 프로젝트 설정 → "appsscript.json 매니페스트 파일을 편집기에 표시" 체크
-3. 편집기 `appsscript.json` ← `RepeatScheduleDelete/appsscript.json` 내용으로 교체
-4. `Code.gs` ← `RepeatScheduleDelete/Code.gs` 내용으로 교체
-5. 파일 ＋ → HTML → 이름 `Index` → `RepeatScheduleDelete/Index.html` 내용 붙여넣기 → 저장(Ctrl+S)
+3. 편집기 `appsscript.json` ← `GoogleCalendar/appsscript.json` 내용으로 교체
+4. `Code.gs` ← `GoogleCalendar/Code.gs` 내용으로 교체
+5. 파일 ＋ → HTML → 이름 `Index` → `GoogleCalendar/Index.html` 내용 붙여넣기 → 저장(Ctrl+S)
 6. 함수 `checkSetup` 실행 → 권한 승인("확인되지 않은 앱" 화면이면 고급 → 이동) → 로그에서 캘린더 목록 확인
 7. (선택) `testRoutines`(루틴 목록), `testSearch`(`CONFIG.TEST_START/END` 기간 조회) — 변경 없이 로그만
 8. 배포 → 새 배포 → ⚙ 유형 "웹 앱" → 실행: 나 / 액세스: 나만 → 배포 → 웹 앱 URL(`…/exec`) 즐겨찾기
@@ -124,6 +124,7 @@ Google Calendar 반복 일정을 편하게 관리하는 GAS 웹 앱. 상단 탭 
 - 2026-12-12: 루틴 등록 — 시작 시간 입력 시 종료 시간 자동 = 시작 + 15분 (기본 시간·요일별 시간)
 - 2026-12-12: 확인 팝업을 화면 위쪽(브라우저 기본 confirm) → 화면 가운데 자체 확인창으로 교체
 - 2026-12-21: C. 일정 검색 추가 (여러 단어 중 하나라도 포함, 부분 일치, 시작일 없음 = 처음 일정부터·종료일 없음 = 오늘+1년, 날짜·제목·내용 표시), 화면을 상단 탭 3개(반복 일정 관리·기간 삭제·일정 검색)로 나눠 고른 기능만 표시 · Code.gs·Index.html 모두 변경 → GAS 반영·새 버전 배포 필요
+- 2026-12-21: 저장소 폴더 이름 `RepeatScheduleDelete` → `GoogleCalendar` (개발요건 문서도 `GoogleCalendar.md`), `menu.js` `dir` 변경. GAS 프로젝트 이름·웹 앱 URL·코드 동작은 그대로 (Code.gs는 주석만 변경)
 
 ## 남은 과제
 - 일정 검색 사용자 시험: 여러 단어 OR 검색, 기간 없음(처음~오늘+1년) 속도, 반복 일정이 많은 경우 결과 수
