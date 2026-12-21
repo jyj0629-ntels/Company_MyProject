@@ -17,6 +17,8 @@
  *        (시작일 이후에 시작하는 반복 일정은 통째로 삭제). 검색은 시작일부터 MAX_RANGE_DAYS 일 안에서.
  *      - A로 등록한 루틴은 한 줄로 묶어 표시·삭제.
  *      - 마지막 삭제 되돌리기 지원.
+ *   C. 일정 검색: 공백으로 나눈 여러 단어 중 하나라도 제목·내용·장소에 들어 있는 일정 (부분 일치)
+ *      - 시작일 없음 = 처음 일정부터, 종료일 없음 = 오늘 + 1년
  *   - 삭제·수정 시 참석자에게 알림 메일을 보내지 않습니다 (CONFIG.SEND_UPDATES).
  *
  *  ------------------------------------------------------------------------
@@ -41,6 +43,7 @@
  *   testRoutines     이 앱으로 등록한 루틴 목록 로그 출력
  *   testSearch       TEST_START~TEST_END 기간의 반복 일정 목록을 로그로 출력 (삭제 안 함)
  *   showLastDelete   마지막 기간 삭제 기록(되돌리기 대상) 로그 출력
+ *   testEventSearch  CONFIG.TEST_WORDS 로 일정 검색 결과를 로그로 출력
  * ============================================================================
  */
 
@@ -50,7 +53,11 @@ var CONFIG = {
   CARRY_DAYS: 400,           // 루틴 수정: 적용일부터 이 일수 안의 "지운 날짜"를 새 일정에도 반영
   SEND_UPDATES: 'none',      // 참석자 알림: none | all | externalOnly
   TEST_START: '2026-12-15',  // testSearch 용
-  TEST_END: '2026-12-19'
+  TEST_END: '2026-12-19',
+  SEARCH_AFTER_DAYS: 365,          // 일정 검색: 종료일이 비면 오늘부터 이 일수 뒤까지
+  SEARCH_DESC_MAX: 1500,           // 일정 검색: 결과에 보낼 내용 최대 글자 수
+  SEARCH_TIME_LIMIT_MS: 270000,    // 일정 검색: 4분 30초가 넘으면 읽은 데까지만 결과 (GAS 6분 제한)
+  TEST_WORDS: '회의 병원'          // testEventSearch 용
 };
 
 var APP_KEY = 'rsdApp';      // 이 앱으로 만든 일정 표시 (값 '1')
@@ -414,8 +421,100 @@ function restoreLastDelete() {
 }
 
 // ============================================================================
+//  C. 일정 검색 (여러 단어 중 하나라도 포함)
+// ============================================================================
+
+/**
+ * 일정 검색 — 공백으로 나눈 단어 중 하나라도 제목·내용·장소에 들어 있으면 결과에 포함 (대소문자 무시, 부분 일치)
+ *  구글 API 의 q 검색은 단어 단위라 "수영"으로 "자유수영"을 못 찾는 경우가 있어,
+ *  기간 안 일정을 모두 읽어 직접 비교한다 (반복 일정은 회차마다 한 건).
+ *  기간: 시작일 없음 → 처음 일정부터 / 종료일 없음 → 오늘 + 1년
+ * @param keywords '단어1 단어2 …'
+ * @param startStr 'yyyy-MM-dd' 또는 ''
+ * @param endStr   'yyyy-MM-dd' 또는 ''
+ * @param calendarIds 캘린더 ID 배열
+ */
+function searchEvents(keywords, startStr, endStr, calendarIds) {
+  var words = uniq_(String(keywords || '').toLowerCase().split(/\s+/).filter(function (w) { return w; }));
+  if (!words.length) throw new Error('검색할 단어를 입력하세요.');
+  if (!calendarIds || !calendarIds.length) throw new Error('캘린더를 선택하세요.');
+  var re = /^\d{4}-\d{2}-\d{2}$/;
+  if (startStr && !re.test(startStr)) throw new Error('시작일 형식이 올바르지 않습니다.');
+  if (endStr && !re.test(endStr)) throw new Error('종료일 형식이 올바르지 않습니다.');
+  var today = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  var endUsed = endStr || addDays_(today, CONFIG.SEARCH_AFTER_DAYS);
+  if (startStr && startStr > endUsed) throw new Error('시작일이 종료일(' + endUsed + ')보다 늦습니다.');
+
+  var names = calendarNameMap_();
+  var t0 = Date.now(), items = [], scanned = 0, firstYmd = '', partial = false;
+  calendarIds.forEach(function (calId) {
+    var pageToken;
+    do {
+      if (Date.now() - t0 > CONFIG.SEARCH_TIME_LIMIT_MS) { partial = true; return; }
+      var opt = {
+        singleEvents: true,
+        orderBy: 'startTime',
+        timeMax: dayStartIso_(addDays_(endUsed, 1)),
+        maxResults: 2500,
+        pageToken: pageToken,
+        fields: 'items(id,status,summary,description,location,start,end,htmlLink),nextPageToken'
+      };
+      if (startStr) opt.timeMin = dayStartIso_(startStr);
+      var res = Calendar.Events.list(calId, opt);
+      (res.items || []).forEach(function (ev) {
+        if (ev.status === 'cancelled' || !ev.start) return;
+        scanned++;
+        var ymd = ymdOf_(ev.start);
+        if (!firstYmd || ymd < firstYmd) firstYmd = ymd;
+        var desc = plainText_(ev.description);
+        var hay = ((ev.summary || '') + '\n' + desc + '\n' + (ev.location || '')).toLowerCase();
+        var hit = words.filter(function (w) { return hay.indexOf(w) >= 0; });
+        if (!hit.length) return;
+        items.push({
+          ymd: ymd,
+          date: ymd.replace(/-/g, '.') + ' ' + dateLabel_(ev).slice(-3),   // 2026.12.21 (월)
+          time: timeText_(ev),
+          sort: sortKey_(ev),
+          title: ev.summary || '(제목 없음)',
+          desc: desc.length > CONFIG.SEARCH_DESC_MAX ? desc.substring(0, CONFIG.SEARCH_DESC_MAX) + '…' : desc,
+          location: ev.location || '',
+          calendarName: names[calId] || calId,
+          link: ev.htmlLink || '',
+          hit: hit
+        });
+      });
+      pageToken = res.nextPageToken;
+    } while (pageToken);
+  });
+  items.sort(function (a, b) { return a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0; });
+  return {
+    words: words,
+    range: { start: startStr || firstYmd || '', startAuto: !startStr, end: endUsed, endAuto: !endStr },
+    scanned: scanned,
+    partial: partial,
+    items: items
+  };
+}
+
+/** 일정 내용(HTML 가능) → 일반 글자 */
+function plainText_(html) {
+  if (!html) return '';
+  return String(html)
+    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/\n{3,}/g, '\n\n').trim();
+}
+
+// ============================================================================
 //  편집기 실행용
 // ============================================================================
+
+function testEventSearch() {
+  var cals = listCalendars_().map(function (c) { return c.id; });
+  var res = searchEvents(CONFIG.TEST_WORDS, '', '', cals);
+  console.log(res.range.start + ' ~ ' + res.range.end + ' / 확인 ' + res.scanned + '건 중 ' + res.items.length + '건' + (res.partial ? ' (시간 초과로 일부만)' : ''));
+  res.items.slice(0, 30).forEach(function (it) { console.log('- ' + it.date + ' ' + it.time + ' ' + it.title + ' [' + it.hit.join(',') + ']'); });
+}
 
 function checkSetup() {
   var cals = listCalendars_();

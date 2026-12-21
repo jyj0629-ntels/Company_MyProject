@@ -102,6 +102,31 @@
   .modal .mtext { font-size:14px; line-height:1.7; white-space:pre-line; max-height:60vh; overflow:auto; }
   .modal .mbtns { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
   .modal .mbtns button.ghost { padding:9px 16px; font-size:14px; }
+  /* --- 기능 탭 (선택한 기능만 표시) --- */
+  .tabs { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin:0 0 14px; }
+  .tab { background:rgba(255,255,255,.06); border:1px solid var(--line); color:var(--sub); padding:11px 6px; border-radius:12px;
+         font-size:14px; line-height:1.3; }
+  .tab:hover { background:rgba(255,255,255,.12); color:#fff; }
+  .tab.on { background:linear-gradient(135deg,#6366f1,#a855f7); border-color:transparent; color:#fff; box-shadow:0 6px 16px rgba(99,102,241,.35); }
+  .tab .tsub { font-size:11px; font-weight:500; margin-left:3px; opacity:.85; }
+  #list { max-height:42vh; overflow:auto; }
+  /* --- 일정 검색 결과 --- */
+  .ftools { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+  .fcount { font-size:13px; color:var(--sub); }
+  .fcount b { color:var(--txt); }
+  .flist { max-height:calc(100vh - 380px); min-height:220px; overflow:auto; }
+  .fitem { display:grid; grid-template-columns:118px minmax(0, 1fr); gap:10px; padding:10px 6px; border-top:1px solid var(--line); }
+  .fitem:first-child { border-top:0; }
+  .fdate { font-size:13px; font-weight:700; line-height:1.4; }
+  .fdate .ftime { display:block; font-weight:500; color:var(--sub); font-size:12px; }
+  .ftitle { font-weight:700; font-size:15px; }
+  .fdesc { font-size:13px; color:#cfd3f0; margin-top:4px; line-height:1.5; white-space:pre-line; word-break:break-all;
+           display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; cursor:pointer; }
+  .fdesc.open { display:block; }
+  .fdesc.none { color:var(--sub); cursor:default; }
+  .fmeta { font-size:12px; color:var(--sub); margin-top:4px; }
+  .fmeta a { color:#a5b4fc; text-decoration:none; margin-left:6px; }
+  mark { background:rgba(255,213,79,.35); color:#fff; border-radius:3px; padding:0 1px; }
   .hidden { display:none !important; }
   .loading::after { content:" ⏳"; }
   @media (max-width:560px) {
@@ -113,6 +138,11 @@
     .head select { max-width:62%; }
     .topnav { margin:8px 8px 0; gap:10px; padding:10px 14px; }
     .topnav .links { gap:10px; }
+    .tab { font-size:12.5px; padding:9px 4px; }
+    .tab .tsub { display:block; margin:0; font-size:10.5px; }
+    .fitem { grid-template-columns:minmax(0, 1fr); gap:2px; }
+    .fdate .ftime { display:inline; margin-left:6px; }
+    .flist { max-height:calc(100vh - 430px); }
   }
 </style>
 </head>
@@ -124,9 +154,15 @@
 </nav>
 <script src="https://jyj0629-ntels.github.io/Company_MyProject/common/menu.js"></script>
 <div class="wrap">
-  <h1>🗓️ 반복 일정 관리</h1>
+  <!-- 기능 선택 탭: 세 기능은 함께 쓰지 않으므로 고른 것만 표시 (스크롤 줄임) -->
+  <div class="tabs" id="tabs">
+    <button class="tab" data-tab="rt" onclick="showTab('rt')">🔁 반복 일정 관리</button>
+    <button class="tab" data-tab="del" onclick="showTab('del')">🏖️ 반복 일정 기간 삭제<span class="tsub">(휴가/출장)</span></button>
+    <button class="tab" data-tab="find" onclick="showTab('find')">🔍 일정 검색</button>
+  </div>
 
   <!-- ===================== A. 루틴 등록·수정 ===================== -->
+  <section class="panel" id="tab-rt">
   <div class="card">
     <div class="head">
       <h2 id="rHead">🔁 반복 일정 등록</h2>
@@ -173,9 +209,10 @@
     </div>
     <div id="rMsg" class="msg"></div>
   </div>
+  </section>
 
   <!-- ===================== B. 기간 삭제 ===================== -->
-  <div class="sec">반복 일정 기간 삭제 (휴가·출장)</div>
+  <section class="panel hidden" id="tab-del">
   <p class="lead">기간에 있는 반복 일정만 골라 삭제합니다. 다른 날짜는 그대로 유지됩니다.<br>
     기준: 일정의 <b>시작 시각</b>이 기간 안인 회차 · 종료일을 비우면 <b>시작일 이후 모두 삭제</b>(반복 종료)</p>
 
@@ -231,6 +268,47 @@
     <div style="margin-top:10px"><button class="ghost" id="btnUndo" onclick="doUndo()">되돌리기</button></div>
     <div id="uMsg" class="msg"></div>
   </div>
+  </section>
+
+  <!-- ===================== C. 일정 검색 ===================== -->
+  <section class="panel hidden" id="tab-find">
+  <div class="card">
+    <div class="form">
+      <span class="fl">검색어</span>
+      <div class="fv">
+        <input type="text" id="fWords" placeholder="예) 회의 병원 수영 — 띄어쓰기로 구분, 하나라도 들어 있으면 검색"
+               onkeydown="if (event.key === 'Enter') doFind()">
+      </div>
+
+      <span class="fl">캘린더</span>
+      <div class="fv"><select id="fCal" class="cal"><option value="">불러오는 중…</option></select></div>
+
+      <span class="fl">기간</span>
+      <div class="fv">
+        <input type="date" id="fStart" onchange="findRangeHint()">
+        <button class="ghost endbtn" id="fStartBtn" onclick="clearFind('fStart')" title="시작일을 지우고 처음 일정부터">처음부터</button>
+        <span class="sep">~</span>
+        <input type="date" id="fEnd" onchange="findRangeHint()">
+        <button class="ghost endbtn" id="fEndBtn" onclick="clearFind('fEnd')" title="종료일을 지우고 오늘부터 1년 뒤까지">오늘+1년</button>
+      </div>
+
+      <span class="fl"></span>
+      <div class="fv">
+        <button id="btnFind" onclick="doFind()">검색</button>
+        <span class="hint" id="fHint"></span>
+      </div>
+    </div>
+    <div id="fMsg" class="msg"></div>
+  </div>
+
+  <div class="card hidden" id="fResCard">
+    <div class="ftools">
+      <span id="fCount" class="fcount"></span>
+      <button class="ghost" id="fSortBtn" onclick="toggleFindSort()"></button>
+    </div>
+    <div id="fList" class="flist"></div>
+  </div>
+  </section>
 </div>
 
 <!-- 확인창: 브라우저 기본 confirm 은 화면 위쪽에 떠서 화면 가운데에 직접 띄움 -->
@@ -320,6 +398,16 @@ function onEndChange(id) {
   if (id === 'dEnd') resetPreview();
 }
 
+// ---- 기능 탭: 고른 기능만 보이게, 마지막 탭 기억 ----
+var TAB_KEY = 'rsd_tab';
+function showTab(name) {
+  if (!$('tab-' + name)) name = 'rt';
+  ['rt', 'del', 'find'].forEach(function (t) { $('tab-' + t).classList.toggle('hidden', t !== name); });
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === name); });
+  try { localStorage.setItem(TAB_KEY, name); } catch (e) {}
+  if (name === 'find') setTimeout(function () { $('fWords').focus(); }, 0);
+}
+
 // 페이지 시작 (스크립트 맨 끝에서 호출: 아래 DAYS 등 정의가 먼저 끝나야 함)
 function init() {
   buildDayRows();
@@ -327,19 +415,24 @@ function init() {
   var t = new Date(), e = new Date(); e.setDate(t.getDate() + 4);
   $('sStart').value = ymd(t); $('sEnd').value = ymd(e);
   onEndChange('sEnd');
+  findRangeHint();
+  var last = 'rt';
+  try { last = localStorage.getItem(TAB_KEY) || 'rt'; } catch (e) {}
+  showTab(last);
   call('getInitData', [], function (d) {
     calendars = d.calendars;
     var opt = '';
     calendars.forEach(function (c) { opt += '<option value="' + esc(c.id) + '">' + esc(c.name) + (c.primary ? ' (기본)' : '') + '</option>'; });
     $('rCal').innerHTML = opt || '<option value="">쓰기 가능한 캘린더 없음</option>';
     $('sCal').innerHTML = opt + (calendars.length > 1 ? '<option value="*">전체 캘린더</option>' : '');
+    $('fCal').innerHTML = (calendars.length > 1 ? '<option value="*">전체 캘린더</option>' : '') + opt;
     var p = calendars.filter(function (c) { return c.primary; })[0] || calendars[0];
     if (p) $('sCal').value = p.id;
     setRegCal(reg.routine ? reg.routine.calendarId : (p && p.id));
     showUndo(d.lastDelete);
   }, function (e) {
     var o = '<option value="">캘린더 조회 실패</option>';
-    $('rCal').innerHTML = o; $('sCal').innerHTML = o;
+    $('rCal').innerHTML = o; $('sCal').innerHTML = o; $('fCal').innerHTML = o;
     msg('rMsg', '캘린더 조회 실패: ' + errOf(e), 'err');
   });
   loadRoutines();
@@ -760,6 +853,71 @@ function doUndo(ok) {
     showUndo(res.lastDelete, true);
     if (!$('resultCard').classList.contains('hidden')) doSearch(true);
   }, function (err) { busy($('btnUndo'), false); msg('uMsg', '되돌리기 실패: ' + errOf(err), 'err'); });
+}
+
+// ============================================================
+//  C. 일정 검색
+// ============================================================
+var fnd = { items: [], words: [], newestFirst: true, shown: 0 };
+var FIND_PAGE = 200;   // 한 번에 그리는 결과 수 (더 보기)
+
+function clearFind(id) { $(id).value = ''; findRangeHint(); }
+
+function findRangeHint() {
+  var s = $('fStart').value, e = $('fEnd').value;
+  $('fStartBtn').classList.toggle('on', !s);
+  $('fEndBtn').classList.toggle('on', !e);
+  $('fHint').textContent = '범위: ' + (s || '처음 일정') + ' ~ ' + (e || '오늘+1년');
+}
+
+function doFind() {
+  var w = $('fWords').value.trim(), v = $('fCal').value;
+  if (!w) return msg('fMsg', '검색어를 입력하세요.', 'err');
+  var cals = v === '*' ? calendars.map(function (c) { return c.id; }) : (v ? [v] : []);
+  if (!cals.length) return msg('fMsg', '캘린더를 선택하세요.', 'err');
+  var s = $('fStart').value, e = $('fEnd').value;
+  if (s && e && s > e) return msg('fMsg', '시작일이 종료일보다 늦습니다.', 'err');
+  busy($('btnFind'), true);
+  msg('fMsg', '검색 중… (기간이 길면 시간이 걸립니다)');
+  call('searchEvents', [w, s, e, cals], function (res) {
+    busy($('btnFind'), false);
+    fnd.items = res.items; fnd.words = res.words;
+    msg('fMsg', '기간 ' + (res.range.start || '-') + (res.range.startAuto ? ' (처음 일정)' : '') + ' ~ ' + res.range.end +
+      (res.range.endAuto ? ' (오늘+1년)' : '') + ' · 일정 ' + res.scanned + '건 확인' +
+      (res.partial ? '\n⚠ 시간이 오래 걸려 일부 캘린더/기간만 확인했습니다. 기간을 줄여 다시 검색하세요.' : ''), res.partial ? 'err' : 'ok');
+    renderFind();
+  }, function (err) { busy($('btnFind'), false); msg('fMsg', '검색 실패: ' + errOf(err), 'err'); });
+}
+
+function toggleFindSort() { fnd.newestFirst = !fnd.newestFirst; renderFind(); }
+
+// 찾은 단어 강조 (글자를 먼저 안전하게 바꾼 뒤 표시)
+function hl(text) {
+  var h = esc(text);
+  if (!fnd.words.length) return h;
+  var re = new RegExp('(' + fnd.words.map(function (w) { return esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')', 'gi');
+  return h.replace(re, '<mark>$1</mark>');
+}
+
+function renderFind(more) {
+  var list = fnd.newestFirst ? fnd.items.slice().reverse() : fnd.items;
+  fnd.shown = more ? fnd.shown + FIND_PAGE : FIND_PAGE;
+  $('fSortBtn').textContent = fnd.newestFirst ? '↓ 최근 날짜부터' : '↑ 오래된 날짜부터';
+  $('fCount').innerHTML = '검색 결과 <b>' + fnd.items.length + '</b>건' +
+    (fnd.words.length ? ' · ' + esc(fnd.words.join(', ')) + ' 중 하나 포함' : '');
+  var html = list.slice(0, fnd.shown).map(function (it) {
+    return '<div class="fitem">' +
+      '<div class="fdate">' + esc(it.date) + '<span class="ftime">' + esc(it.time) + '</span></div>' +
+      '<div><div class="ftitle">' + hl(it.title) + '</div>' +
+      (it.desc ? '<div class="fdesc" onclick="this.classList.toggle(\'open\')" title="눌러서 전체 보기/접기">' + hl(it.desc) + '</div>'
+               : '<div class="fdesc none">(내용 없음)</div>') +
+      '<div class="fmeta">' + (it.location ? '📍 ' + hl(it.location) + ' · ' : '') + esc(it.calendarName) +
+      (it.link ? '<a href="' + esc(it.link) + '" target="_blank" rel="noopener">캘린더에서 열기 ↗</a>' : '') + '</div></div></div>';
+  }).join('');
+  if (list.length > fnd.shown) html += '<div style="text-align:center;padding:10px"><button class="ghost" onclick="renderFind(true)">더 보기 (' + (list.length - fnd.shown) + '건 남음)</button></div>';
+  $('fList').innerHTML = html || '<div class="empty">검색어가 들어 있는 일정이 없습니다.</div>';
+  if (!more) $('fList').scrollTop = 0;
+  $('fResCard').classList.remove('hidden');
 }
 
 init();
