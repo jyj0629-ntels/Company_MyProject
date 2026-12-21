@@ -17,7 +17,7 @@
  *        (시작일 이후에 시작하는 반복 일정은 통째로 삭제). 검색은 시작일부터 MAX_RANGE_DAYS 일 안에서.
  *      - A로 등록한 루틴은 한 줄로 묶어 표시·삭제.
  *      - 마지막 삭제 되돌리기 지원.
- *   C. 일정 검색: 공백으로 나눈 여러 단어 중 하나라도 제목·내용·장소에 들어 있는 일정 (부분 일치)
+ *   C. 일정 검색: 콤마(,)=또는, &=그리고. 예) "환급&지급, 병원" (제목·내용·장소, 부분 일치)
  *      - 시작일 없음 = 처음 일정부터, 종료일 없음 = 오늘 + 1년
  *   - 삭제·수정 시 참석자에게 알림 메일을 보내지 않습니다 (CONFIG.SEND_UPDATES).
  *
@@ -57,7 +57,7 @@ var CONFIG = {
   SEARCH_AFTER_DAYS: 365,          // 일정 검색: 종료일이 비면 오늘부터 이 일수 뒤까지
   SEARCH_DESC_MAX: 1500,           // 일정 검색: 결과에 보낼 내용 최대 글자 수
   SEARCH_TIME_LIMIT_MS: 270000,    // 일정 검색: 4분 30초가 넘으면 읽은 데까지만 결과 (GAS 6분 제한)
-  TEST_WORDS: '회의 병원'          // testEventSearch 용
+  TEST_WORDS: '환급&지급, 병원'       // testEventSearch 용
 };
 
 var APP_KEY = 'rsdApp';      // 이 앱으로 만든 일정 표시 (값 '1')
@@ -421,22 +421,25 @@ function restoreLastDelete() {
 }
 
 // ============================================================================
-//  C. 일정 검색 (여러 단어 중 하나라도 포함)
+//  C. 일정 검색 (콤마 = 또는, & = 그리고)
 // ============================================================================
 
 /**
- * 일정 검색 — 공백으로 나눈 단어 중 하나라도 제목·내용·장소에 들어 있으면 결과에 포함 (대소문자 무시, 부분 일치)
+ * 일정 검색 — 제목·내용·장소에서 찾음 (대소문자 무시, 부분 일치)
+ *  콤마(,) = 또는(OR), &  = 그리고(AND). 예) '환급&지급, 병원' → (환급 그리고 지급) 또는 병원
+ *  띄어쓰기는 구분자가 아니라 단어의 일부 ('주간 회의' 는 그 글자 그대로 찾음)
  *  구글 API 의 q 검색은 단어 단위라 "수영"으로 "자유수영"을 못 찾는 경우가 있어,
  *  기간 안 일정을 모두 읽어 직접 비교한다 (반복 일정은 회차마다 한 건).
  *  기간: 시작일 없음 → 처음 일정부터 / 종료일 없음 → 오늘 + 1년
- * @param keywords '단어1 단어2 …'
+ * @param keywords '단어1&단어2, 단어3, …'
  * @param startStr 'yyyy-MM-dd' 또는 ''
  * @param endStr   'yyyy-MM-dd' 또는 ''
  * @param calendarIds 캘린더 ID 배열
  */
 function searchEvents(keywords, startStr, endStr, calendarIds) {
-  var words = uniq_(String(keywords || '').toLowerCase().split(/\s+/).filter(function (w) { return w; }));
-  if (!words.length) throw new Error('검색할 단어를 입력하세요.');
+  var groups = parseSearch_(keywords);
+  if (!groups.length) throw new Error('검색할 단어를 입력하세요.');
+  var words = uniq_([].concat.apply([], groups));   // 강조 표시용 전체 단어
   if (!calendarIds || !calendarIds.length) throw new Error('캘린더를 선택하세요.');
   var re = /^\d{4}-\d{2}-\d{2}$/;
   if (startStr && !re.test(startStr)) throw new Error('시작일 형식이 올바르지 않습니다.');
@@ -468,8 +471,11 @@ function searchEvents(keywords, startStr, endStr, calendarIds) {
         if (!firstYmd || ymd < firstYmd) firstYmd = ymd;
         var desc = plainText_(ev.description);
         var hay = ((ev.summary || '') + '\n' + desc + '\n' + (ev.location || '')).toLowerCase();
-        var hit = words.filter(function (w) { return hay.indexOf(w) >= 0; });
-        if (!hit.length) return;
+        var hitGroups = groups.filter(function (g) {
+          return g.every(function (w) { return hay.indexOf(w) >= 0; });
+        });
+        if (!hitGroups.length) return;
+        var hit = hitGroups.map(function (g) { return g.join('&'); });
         items.push({
           ymd: ymd,
           date: ymd.replace(/-/g, '.') + ' ' + dateLabel_(ev).slice(-3),   // 2026.12.21 (월)
@@ -489,11 +495,29 @@ function searchEvents(keywords, startStr, endStr, calendarIds) {
   items.sort(function (a, b) { return a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0; });
   return {
     words: words,
+    groups: groups,
     range: { start: startStr || firstYmd || '', startAuto: !startStr, end: endUsed, endAuto: !endStr },
     scanned: scanned,
     partial: partial,
     items: items
   };
+}
+
+/**
+ * 검색어 해석: '환급&지급, 병원' → [['환급','지급'], ['병원']]
+ *  콤마(,·，)로 OR 묶음을 나누고, 묶음 안은 &(＆)로 AND 단어를 나눔. 앞뒤 공백 제거, 소문자.
+ */
+function parseSearch_(keywords) {
+  var seen = {};
+  return String(keywords || '').toLowerCase().split(/[,，]/).map(function (part) {
+    return uniq_(part.split(/[&＆]/).map(function (w) { return w.trim(); }).filter(function (w) { return w; }));
+  }).filter(function (g) {
+    if (!g.length) return false;
+    var key = g.slice().sort().join('&');
+    if (seen[key]) return false;
+    seen[key] = true;
+    return true;
+  });
 }
 
 /** 일정 내용(HTML 가능) → 일반 글자 */

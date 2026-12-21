@@ -276,7 +276,7 @@
     <div class="form">
       <span class="fl">검색어</span>
       <div class="fv">
-        <input type="text" id="fWords" placeholder="예) 회의 병원 수영 — 띄어쓰기로 구분, 하나라도 들어 있으면 검색"
+        <input type="text" id="fWords" placeholder="예) 환급&amp;지급, 병원 — 콤마(,)=또는, &amp;=둘 다 포함"
                onkeydown="if (event.key === 'Enter') doFind()">
       </div>
 
@@ -858,7 +858,7 @@ function doUndo(ok) {
 // ============================================================
 //  C. 일정 검색
 // ============================================================
-var fnd = { items: [], words: [], newestFirst: true, shown: 0 };
+var fnd = { items: [], words: [], groups: [], newestFirst: true, shown: 0 };
 var FIND_PAGE = 200;   // 한 번에 그리는 결과 수 (더 보기)
 
 function clearFind(id) { $(id).value = ''; findRangeHint(); }
@@ -881,7 +881,7 @@ function doFind() {
   msg('fMsg', '검색 중… (기간이 길면 시간이 걸립니다)');
   call('searchEvents', [w, s, e, cals], function (res) {
     busy($('btnFind'), false);
-    fnd.items = res.items; fnd.words = res.words;
+    fnd.items = res.items; fnd.words = res.words; fnd.groups = res.groups || [];
     msg('fMsg', '기간 ' + (res.range.start || '-') + (res.range.startAuto ? ' (처음 일정)' : '') + ' ~ ' + res.range.end +
       (res.range.endAuto ? ' (오늘+1년)' : '') + ' · 일정 ' + res.scanned + '건 확인' +
       (res.partial ? '\n⚠ 시간이 오래 걸려 일부 캘린더/기간만 확인했습니다. 기간을 줄여 다시 검색하세요.' : ''), res.partial ? 'err' : 'ok');
@@ -904,7 +904,7 @@ function renderFind(more) {
   fnd.shown = more ? fnd.shown + FIND_PAGE : FIND_PAGE;
   $('fSortBtn').textContent = fnd.newestFirst ? '↓ 최근 날짜부터' : '↑ 오래된 날짜부터';
   $('fCount').innerHTML = '검색 결과 <b>' + fnd.items.length + '</b>건' +
-    (fnd.words.length ? ' · ' + esc(fnd.words.join(', ')) + ' 중 하나 포함' : '');
+    (fnd.groups.length ? ' · ' + fnd.groups.map(function (g) { return esc(g.join(' 그리고 ')); }).join(' <b>또는</b> ') : '');
   var html = list.slice(0, fnd.shown).map(function (it) {
     return '<div class="fitem">' +
       '<div class="fdate">' + esc(it.date) + '<span class="ftime">' + esc(it.time) + '</span></div>' +
