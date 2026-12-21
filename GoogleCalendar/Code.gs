@@ -476,6 +476,8 @@ function searchEvents(keywords, startStr, endStr, calendarIds) {
         });
         if (!hitGroups.length) return;
         var hit = hitGroups.map(function (g) { return g.join('&'); });
+        var hitWords = uniq_([].concat.apply([], hitGroups));
+        var titleLow = (ev.summary || '').toLowerCase();
         items.push({
           ymd: ymd,
           date: ymd.replace(/-/g, '.') + ' ' + dateLabel_(ev).slice(-3),   // 2026.12.21 (월)
@@ -486,7 +488,9 @@ function searchEvents(keywords, startStr, endStr, calendarIds) {
           location: ev.location || '',
           calendarName: names[calId] || calId,
           link: ev.htmlLink || '',
-          hit: hit
+          hit: hit,
+          // 제목에 없는 단어가 내용 어디(3줄 뒤·1500자 뒤 포함)에 있는지 보여 줄 줄
+          snips: matchLines_(desc, hitWords.filter(function (w) { return titleLow.indexOf(w) < 0; }))
         });
       });
       pageToken = res.nextPageToken;
@@ -518,6 +522,28 @@ function parseSearch_(keywords) {
     seen[key] = true;
     return true;
   });
+}
+
+/**
+ * 내용에서 찾은 단어가 들어 있는 줄 (최대 3줄, 긴 줄은 단어 앞뒤만 잘라서)
+ *  내용은 화면에 3줄까지만 보이고 1500자에서 잘리므로, 왜 검색됐는지 알 수 있게 따로 보여 줌
+ */
+function matchLines_(desc, words) {
+  if (!desc || !words.length) return [];
+  var out = [];
+  desc.split('\n').some(function (line) {
+    var low = line.toLowerCase(), pos = -1;
+    words.some(function (w) { pos = low.indexOf(w); return pos >= 0; });
+    if (pos < 0) return false;
+    var s = line.trim();
+    if (s.length > 120) {
+      var from = Math.max(0, pos - 50);
+      s = (from > 0 ? '…' : '') + line.substring(from, from + 120).trim() + (from + 120 < line.length ? '…' : '');
+    }
+    out.push(s);
+    return out.length >= 3;
+  });
+  return out;
 }
 
 /** 일정 내용(HTML 가능) → 일반 글자 */

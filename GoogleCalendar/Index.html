@@ -124,6 +124,11 @@
            display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; cursor:pointer; }
   .fdesc.open { display:block; }
   .fdesc.none { color:var(--sub); cursor:default; }
+  .fhit { font-size:11.5px; color:var(--sub); margin-top:3px; }
+  .fhit b { color:#ffe082; font-weight:600; }
+  .fsnip { font-size:12.5px; margin-top:4px; padding:5px 8px; border-left:3px solid rgba(255,213,79,.6);
+           background:rgba(255,213,79,.07); border-radius:0 6px 6px 0; line-height:1.5; word-break:break-all; }
+  .fsnip div + div { margin-top:2px; }
   .fmeta { font-size:12px; color:var(--sub); margin-top:4px; }
   .fmeta a { color:#a5b4fc; text-decoration:none; margin-left:6px; }
   mark { background:rgba(255,213,79,.35); color:#fff; border-radius:3px; padding:0 1px; }
@@ -909,6 +914,8 @@ function renderFind(more) {
     return '<div class="fitem">' +
       '<div class="fdate">' + esc(it.date) + '<span class="ftime">' + esc(it.time) + '</span></div>' +
       '<div><div class="ftitle">' + hl(it.title) + '</div>' +
+      '<div class="fhit">찾은 조건: ' + (it.hit || []).map(function (h) { return '<b>' + esc(h.split('&').join(' 그리고 ')) + '</b>'; }).join(' · ') + '</div>' +
+      ((it.snips || []).length ? '<div class="fsnip">' + it.snips.map(function (s) { return '<div>' + hl(s) + '</div>'; }).join('') + '</div>' : '') +
       (it.desc ? '<div class="fdesc" onclick="this.classList.toggle(\'open\')" title="눌러서 전체 보기/접기">' + hl(it.desc) + '</div>'
                : '<div class="fdesc none">(내용 없음)</div>') +
       '<div class="fmeta">' + (it.location ? '📍 ' + hl(it.location) + ' · ' : '') + esc(it.calendarName) +
